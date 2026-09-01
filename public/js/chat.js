@@ -5,6 +5,32 @@
   const form = document.getElementById('send-form');
   const input = document.getElementById('send-text');
   const toggleBtn = document.getElementById('toggle-ai-btn');
+  const messageList = document.getElementById('message-list');
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  function appendMessage(message) {
+    const li = document.createElement('li');
+    li.className = `message message-${message.direction} sender-${message.sender}`;
+    li.innerHTML = `
+      <div class="message-body">${escapeHtml(message.body)}</div>
+      <div class="message-meta">${message.sender} · ${new Date(message.created_at).toLocaleString('es-MX')}</div>
+    `;
+    messageList.appendChild(li);
+    li.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+
+  const events = new EventSource('/api/events');
+  events.addEventListener('message', (e) => {
+    const payload = JSON.parse(e.data);
+    if (String(payload.contact.id) === String(contactId)) {
+      appendMessage(payload.message);
+    }
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

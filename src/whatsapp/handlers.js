@@ -2,6 +2,7 @@ const contacts = require('../db/contacts');
 const messages = require('../db/messages');
 const sender = require('./sender');
 const orchestrator = require('../ai/orchestrator');
+const hub = require('../realtime/hub');
 
 function isGroupJid(jid) {
   return jid.endsWith('@g.us');
@@ -24,7 +25,7 @@ async function handleIncomingMessage(sock, msg) {
   });
   await contacts.touchLastMessageAt(contact.id);
 
-  await messages.insertMessage({
+  const savedMessage = await messages.insertMessage({
     contactId: contact.id,
     waMessageId: msg.key.id,
     direction: 'inbound',
@@ -32,6 +33,7 @@ async function handleIncomingMessage(sock, msg) {
     body: text,
     rawPayload: msg,
   });
+  hub.emit('message', { message: savedMessage, contact });
 
   console.log(`[whatsapp] Mensaje de ${contact.display_name || contact.phone_number}: ${text}`);
 

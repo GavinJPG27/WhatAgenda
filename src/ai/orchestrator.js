@@ -5,6 +5,11 @@ const { buildMessages } = require('./prompt');
 const messagesDb = require('../db/messages');
 const appointmentsDb = require('../db/appointments');
 const { localNaiveToUtcIso } = require('./timezone');
+const hub = require('../realtime/hub');
+
+function emitAppointment(action, appointment, contact) {
+  hub.emit('appointment', { action, appointment, contact: { id: contact.id, display_name: contact.display_name, phone_number: contact.phone_number } });
+}
 
 async function dispatchToolCall(contact, name, args) {
   switch (name) {
@@ -21,7 +26,7 @@ async function dispatchToolCall(contact, name, args) {
       if (conflicts.length > 0) {
         return 'Ese horario ya esta ocupado, ¿tienes otro horario en mente?';
       }
-      await appointmentsDb.createAppointment({
+      const created = await appointmentsDb.createAppointment({
         contactId: contact.id,
         scheduledAt: scheduledAtUtc,
         durationMinutes,
@@ -29,6 +34,7 @@ async function dispatchToolCall(contact, name, args) {
         notes: args.notes,
         createdBy: 'ai',
       });
+      emitAppointment('created', created, contact);
       return args.reply_message;
     }
 
@@ -42,7 +48,8 @@ async function dispatchToolCall(contact, name, args) {
       if (conflicts.length > 0) {
         return 'Ese nuevo horario ya esta ocupado, ¿tienes otro horario en mente?';
       }
-      await appointmentsDb.rescheduleAppointment(appointment.id, newScheduledAtUtc);
+      const rescheduled = await appointmentsDb.rescheduleAppointment(appointment.id, newScheduledAtUtc);
+      emitAppointment('rescheduled', rescheduled, contact);
       return args.reply_message;
     }
 
@@ -51,7 +58,8 @@ async function dispatchToolCall(contact, name, args) {
       if (!appointment || appointment.contact_id !== contact.id) {
         return 'No encontre esa cita, ¿me confirmas cual quieres cancelar?';
       }
-      await appointmentsDb.cancelAppointment(appointment.id);
+      const cancelled = await appointmentsDb.cancelAppointment(appointment.id);
+      emitAppointment('cancelled', cancelled, contact);
       return args.reply_message;
     }
 

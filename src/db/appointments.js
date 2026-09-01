@@ -42,15 +42,16 @@ async function listUpcomingForContact(contactId, limit = 10) {
   return result.rows;
 }
 
-async function listAppointments({ from, to } = {}) {
+async function listAppointments({ from, to, status } = {}) {
   const result = await pool.query(
     `SELECT a.*, c.display_name, c.phone_number
      FROM appointments a
      JOIN contacts c ON c.id = a.contact_id
      WHERE ($1::timestamptz IS NULL OR a.scheduled_at >= $1)
        AND ($2::timestamptz IS NULL OR a.scheduled_at <= $2)
+       AND ($3::text IS NULL OR a.status = $3)
      ORDER BY a.scheduled_at ASC`,
-    [from || null, to || null]
+    [from || null, to || null, status || null]
   );
   return result.rows;
 }
