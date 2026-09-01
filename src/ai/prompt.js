@@ -1,12 +1,42 @@
+const { DateTime } = require('luxon');
 const config = require('../config');
 
-function buildSystemPrompt() {
-  const now = new Date().toLocaleString('es-MX', { timeZone: config.businessTz, dateStyle: 'full', timeStyle: 'short' });
+function formatDate(date) {
+  return new Date(date).toLocaleString('es-MX', { timeZone: config.businessTz, dateStyle: 'full', timeStyle: 'short' });
+}
+
+function buildUpcomingDaysTable(days = 14) {
+  const today = DateTime.now().setZone(config.businessTz).startOf('day');
+  const lines = [];
+  for (let i = 0; i < days; i++) {
+    const day = today.plus({ days: i });
+    const label = day.setLocale('es-MX').toFormat("cccc d 'de' LLLL 'de' yyyy");
+    lines.push(`- ${label}${i === 0 ? ' (hoy)' : ''}: fecha ${day.toFormat('yyyy-MM-dd')}`);
+  }
+  return lines.join('\n');
+}
+
+function buildSystemPrompt(upcomingAppointments) {
+  const now = formatDate(new Date());
+
+  const appointmentsBlock = upcomingAppointments.length === 0
+    ? 'El contacto no tiene citas proximas confirmadas.'
+    : [
+        'Citas proximas confirmadas del contacto (usa el id exacto para reagendar/cancelar):',
+        ...upcomingAppointments.map((a) => `- id ${a.id}: ${a.title || 'Cita'} el ${formatDate(a.scheduled_at)} (${a.duration_minutes} min)`),
+      ].join('\n');
+
   return [
     'Eres el asistente de WhatsApp de un negocio. Respondes en español, de forma breve y amable.',
     `Fecha y hora actual del negocio: ${now} (zona horaria ${config.businessTz}).`,
-    'Por ahora solo puedes conversar; todavia no puedes agendar, reagendar ni cancelar citas.',
-    'Siempre debes responder usando la herramienta reply_text.',
+    'Puedes conversar, crear citas, reagendarlas o cancelarlas usando las herramientas disponibles.',
+    'Si la intencion del contacto es agendar/reagendar/cancelar pero falta informacion (fecha, hora, o cual cita), usa ask_clarification en vez de adivinar.',
+    'Para reagendar o cancelar, usa unicamente los ids de la lista de citas proximas de abajo; si no encuentras la cita ahi, pregunta.',
+    'Cuando generes scheduled_at o new_scheduled_at, escribe SIEMPRE la hora local del negocio SIN offset ni sufijo de zona horaria (nunca agregues Z ni +/-HH:mm), formato YYYY-MM-DDTHH:mm:ss.',
+    'IMPORTANTE: para saber a que fecha corresponde un dia de la semana (ej. "jueves", "el lunes que viene"), NO calcules tu mismo la fecha. Busca el nombre del dia en esta tabla y usa exactamente la fecha que aparece junto a el:',
+    buildUpcomingDaysTable(),
+    appointmentsBlock,
+    'Siempre debes responder llamando exactamente una herramienta.',
   ].join('\n');
 }
 
@@ -15,8 +45,8 @@ function toGroqRole(sender) {
   return 'assistant';
 }
 
-function buildMessages(history) {
-  const messages = [{ role: 'system', content: buildSystemPrompt() }];
+function buildMessages(history, upcomingAppointments) {
+  const messages = [{ role: 'system', content: buildSystemPrompt(upcomingAppointments) }];
   for (const msg of history) {
     if (!msg.body) continue;
     messages.push({ role: toGroqRole(msg.sender), content: msg.body });
@@ -24,4 +54,4 @@ function buildMessages(history) {
   return messages;
 }
 
-module.exports = { buildMessages };
+module.exports = { buildMessages, formatDate };

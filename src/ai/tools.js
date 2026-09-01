@@ -13,4 +13,80 @@ const REPLY_TEXT = {
   },
 };
 
-module.exports = { REPLY_TEXT };
+const CREATE_APPOINTMENT = {
+  type: 'function',
+  function: {
+    name: 'create_appointment',
+    description: 'Crea una cita nueva para el contacto.',
+    parameters: {
+      type: 'object',
+      properties: {
+        scheduled_at: { type: 'string', description: 'Fecha y hora LOCAL del negocio, SIN offset ni zona horaria, formato YYYY-MM-DDTHH:mm:ss, ej. 2026-09-03T15:00:00' },
+        duration_minutes: { type: 'integer', description: 'Duracion en minutos, por defecto 30' },
+        title: { type: 'string', description: 'Titulo o servicio de la cita' },
+        notes: { type: 'string' },
+        reply_message: { type: 'string', description: 'Mensaje de confirmacion a enviar por WhatsApp' },
+      },
+      required: ['scheduled_at', 'reply_message'],
+    },
+  },
+};
+
+const RESCHEDULE_APPOINTMENT = {
+  type: 'function',
+  function: {
+    name: 'reschedule_appointment',
+    description: 'Cambia la fecha/hora de una cita existente del contacto.',
+    parameters: {
+      type: 'object',
+      properties: {
+        appointment_id: { type: 'integer', description: 'ID de la cita a reagendar, tomado de la lista de citas proximas del contacto' },
+        new_scheduled_at: { type: 'string', description: 'Nueva fecha y hora LOCAL del negocio, SIN offset ni zona horaria, formato YYYY-MM-DDTHH:mm:ss' },
+        reply_message: { type: 'string' },
+      },
+      required: ['appointment_id', 'new_scheduled_at', 'reply_message'],
+    },
+  },
+};
+
+const CANCEL_APPOINTMENT = {
+  type: 'function',
+  function: {
+    name: 'cancel_appointment',
+    description: 'Cancela una cita existente del contacto.',
+    parameters: {
+      type: 'object',
+      properties: {
+        appointment_id: { type: 'integer', description: 'ID de la cita a cancelar, tomado de la lista de citas proximas del contacto' },
+        reply_message: { type: 'string' },
+      },
+      required: ['appointment_id', 'reply_message'],
+    },
+  },
+};
+
+const ASK_CLARIFICATION = {
+  type: 'function',
+  function: {
+    name: 'ask_clarification',
+    description: 'Usa esto cuando la intencion es agendar/reagendar/cancelar pero falta informacion necesaria (fecha, hora, o cual cita).',
+    parameters: {
+      type: 'object',
+      properties: {
+        question: { type: 'string' },
+      },
+      required: ['question'],
+    },
+  },
+};
+
+const ALL_TOOLS = [REPLY_TEXT, CREATE_APPOINTMENT, RESCHEDULE_APPOINTMENT, CANCEL_APPOINTMENT, ASK_CLARIFICATION];
+
+module.exports = {
+  REPLY_TEXT,
+  CREATE_APPOINTMENT,
+  RESCHEDULE_APPOINTMENT,
+  CANCEL_APPOINTMENT,
+  ASK_CLARIFICATION,
+  ALL_TOOLS,
+};
