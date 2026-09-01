@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conectar WhatsApp - WhatAgenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/login.css">
+</head>
+<body>
+  <div class="pole pole-left" aria-hidden="true"></div>
+  <div class="pole pole-right" aria-hidden="true"></div>
+
+  <main class="login-wrap">
+    <div class="login-card">
+      <div class="brand-row">
+        <span class="brand-mark"></span>
+        <h1 class="brand-name">WhatAgenda</h1>
+      </div>
+      <p class="tagline">Agenda de citas por WhatsApp</p>
+
+      <div id="status-open" class="state state-open" hidden>
+        <div class="check-circle">
+          <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none"/><path fill="none" d="M14 27l7 7 17-17"/></svg>
+        </div>
+        <p class="state-title">¡Conectado!</p>
+        <p class="state-subtitle">Entrando al panel...</p>
+      </div>
+
+      <div id="status-qr" class="state state-qr" hidden>
+        <p class="state-title">Escanea para entrar</p>
+        <p class="state-subtitle">Abre WhatsApp &rarr; Dispositivos vinculados &rarr; Vincular un dispositivo</p>
+        <div class="qr-frame">
+          <img id="qr-image" alt="Codigo QR de WhatsApp" src="">
+        </div>
+      </div>
+
+      <div id="status-waiting" class="state state-waiting" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="state-title">Conectando con WhatsApp...</p>
+        <p class="state-subtitle">Esto puede tardar unos segundos</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    window.__WHATSAPP_STATUS__ = <%- JSON.stringify(status) %>;
+    window.__WHATSAPP_QR_DATAURL__ = <%- JSON.stringify(qrDataUrl) %>;
+  </script>
+  <script src="/js/login.js"></script>
+</body>
+</html>

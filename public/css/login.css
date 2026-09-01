@@ -1,0 +1,217 @@
+:root {
+  --barber-black: #161311;
+  --barber-charcoal: #24201c;
+  --barber-cream: #f6efdf;
+  --barber-red: #a3222b;
+  --barber-red-dark: #7c1a22;
+  --barber-gold: #c9a24b;
+  --barber-white: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  background:
+    radial-gradient(circle at 50% 0%, #2a2420 0%, var(--barber-black) 60%);
+  color: var(--barber-cream);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+}
+
+/* --- postes de barbero decorativos --- */
+.pole {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 34px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--barber-red) 0 18px,
+    var(--barber-white) 18px 36px,
+    var(--barber-gold) 36px 54px
+  );
+  background-size: 76px 76px;
+  animation: pole-spin 2.2s linear infinite;
+  box-shadow: inset 0 0 12px rgba(0,0,0,0.45), 0 0 18px rgba(0,0,0,0.5);
+  opacity: 0.9;
+}
+.pole-left { left: 0; }
+.pole-right { right: 0; }
+
+@keyframes pole-spin {
+  from { background-position-y: 0; }
+  to { background-position-y: 76px; }
+}
+
+@media (max-width: 720px) {
+  .pole { width: 16px; }
+}
+
+/* --- tarjeta principal --- */
+.login-wrap {
+  padding: 2rem 4.5rem;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.login-card {
+  background: var(--barber-cream);
+  color: var(--barber-black);
+  width: 100%;
+  max-width: 420px;
+  border-radius: 20px;
+  padding: 2.2rem 2rem 2.4rem;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(201,162,75,0.35);
+  animation: card-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-bottom: 0.15rem;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--barber-red) 0 6px,
+    var(--barber-white) 6px 12px,
+    var(--barber-gold) 12px 18px
+  );
+  background-size: 26px 26px;
+  box-shadow: 0 0 0 3px var(--barber-black), inset 0 0 6px rgba(0,0,0,0.4);
+  animation: pole-spin 2.2s linear infinite;
+}
+
+.brand-name {
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-size: 1.6rem;
+  margin: 0;
+  color: var(--barber-red-dark);
+}
+
+.tagline {
+  margin: 0 0 1.6rem;
+  color: #6b5d4a;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.state-title {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0.2rem 0 0.3rem;
+  color: var(--barber-black);
+}
+
+.state-subtitle {
+  font-size: 0.85rem;
+  color: #6b5d4a;
+  margin: 0 0 1.2rem;
+}
+
+/* --- estado: QR --- */
+.qr-frame {
+  display: inline-flex;
+  padding: 14px;
+  background: var(--barber-white);
+  border-radius: 14px;
+  border: 3px dashed var(--barber-gold);
+  animation: qr-pulse 2.4s ease-in-out infinite;
+}
+
+.qr-frame img {
+  display: block;
+  width: 220px;
+  height: 220px;
+  border-radius: 4px;
+}
+
+@keyframes qr-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(201,162,75,0.45); }
+  50% { box-shadow: 0 0 0 10px rgba(201,162,75,0); }
+}
+
+/* --- estado: esperando conexion --- */
+.spinner {
+  width: 46px;
+  height: 46px;
+  margin: 0.4rem auto 1.1rem;
+  border-radius: 50%;
+  border: 4px solid rgba(163,34,43,0.15);
+  border-top-color: var(--barber-red);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* --- estado: conectado --- */
+.check-circle {
+  width: 64px;
+  height: 64px;
+  margin: 0.4rem auto 0.8rem;
+  border-radius: 50%;
+  background: #1f7a3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: check-pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.check-circle svg {
+  width: 34px;
+  height: 34px;
+}
+
+.check-circle path {
+  stroke: var(--barber-white);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: check-draw 0.4s 0.15s ease-out forwards;
+}
+
+@keyframes check-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+.state { animation: fade-in 0.35s ease; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

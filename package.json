@@ -17,6 +17,7 @@
     "luxon": "^3.7.2",
     "pg": "^8.23.0",
     "pino": "^10.3.1",
+    "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0"
   },
   "devDependencies": {

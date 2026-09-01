@@ -9,6 +9,8 @@ const qrcode = require('qrcode-terminal');
 const fs = require('fs');
 const config = require('../config');
 const sockState = require('./state');
+const hub = require('../realtime/hub');
+const { qrToDataUrl } = require('./qr');
 
 const logger = pino({ level: 'silent' });
 
@@ -27,14 +29,25 @@ async function connect(onMessages) {
     if (qr) {
       console.log('Escanea este QR con WhatsApp (Dispositivos vinculados):');
       qrcode.generate(qr, { small: true });
+
+      sockState.setQr(qr);
+      sockState.setStatus('qr');
+      qrToDataUrl(qr)
+        .then((qrDataUrl) => hub.emit('whatsapp-status', { status: 'qr', qrDataUrl }))
+        .catch((err) => console.error('[whatsapp] No se pudo generar la imagen del QR:', err.message));
     }
 
     if (connection === 'open') {
       console.log('[whatsapp] Conectado.');
+      sockState.setStatus('open');
+      hub.emit('whatsapp-status', { status: 'open' });
     }
 
     if (connection === 'close') {
       sockState.setSock(null);
+      sockState.setStatus('close');
+      hub.emit('whatsapp-status', { status: 'close' });
+
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       const loggedOut = statusCode === DisconnectReason.loggedOut;
 

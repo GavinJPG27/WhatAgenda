@@ -3,7 +3,8 @@ const contactsDb = require('../db/contacts');
 const messagesDb = require('../db/messages');
 const appointmentsDb = require('../db/appointments');
 const sender = require('../whatsapp/sender');
-const { getSock } = require('../whatsapp/state');
+const { getSock, getStatus, getQr } = require('../whatsapp/state');
+const { qrToDataUrl } = require('../whatsapp/qr');
 const hub = require('../realtime/hub');
 
 const router = express.Router();
@@ -50,6 +51,12 @@ router.get('/appointments', async (req, res) => {
   res.json(appointments);
 });
 
+router.get('/whatsapp-status', async (req, res) => {
+  const status = getStatus();
+  const qr = getQr();
+  res.json({ status, qrDataUrl: qr ? await qrToDataUrl(qr) : null });
+});
+
 router.get('/events', (req, res) => {
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -64,9 +71,11 @@ router.get('/events', (req, res) => {
 
   const onMessage = (payload) => send('message', payload);
   const onAppointment = (payload) => send('appointment', payload);
+  const onWhatsappStatus = (payload) => send('whatsapp-status', payload);
 
   hub.on('message', onMessage);
   hub.on('appointment', onAppointment);
+  hub.on('whatsapp-status', onWhatsappStatus);
 
   const heartbeat = setInterval(() => res.write(': ping\n\n'), 25000);
 
@@ -74,6 +83,7 @@ router.get('/events', (req, res) => {
     clearInterval(heartbeat);
     hub.off('message', onMessage);
     hub.off('appointment', onAppointment);
+    hub.off('whatsapp-status', onWhatsappStatus);
   });
 });
 
