@@ -1,0 +1,24 @@
+{
+  "name": "whatagenda",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agenda de citas por WhatsApp con IA (Baileys + Groq + Express + PostgreSQL)",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "dev": "nodemon main.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "6.7.24",
+    "dotenv": "^17.4.2",
+    "ejs": "^6.0.1",
+    "express": "^4.21.2",
+    "groq-sdk": "^1.6.0",
+    "pg": "^8.23.0",
+    "pino": "^10.3.1",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
