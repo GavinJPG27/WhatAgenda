@@ -8,6 +8,7 @@ const pino = require('pino');
 const qrcode = require('qrcode-terminal');
 const fs = require('fs');
 const config = require('../config');
+const sockState = require('./state');
 
 const logger = pino({ level: 'silent' });
 
@@ -16,6 +17,7 @@ async function connect(onMessages) {
   const { version } = await fetchLatestBaileysVersion();
 
   const sock = makeWASocket({ version, auth: state, logger });
+  sockState.setSock(sock);
 
   sock.ev.on('creds.update', saveCreds);
 
@@ -32,6 +34,7 @@ async function connect(onMessages) {
     }
 
     if (connection === 'close') {
+      sockState.setSock(null);
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       const loggedOut = statusCode === DisconnectReason.loggedOut;
 

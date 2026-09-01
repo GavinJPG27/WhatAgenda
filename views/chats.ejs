@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chats - WhatAgenda</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/nav') %>
+
+  <main class="container">
+    <h1>Chats</h1>
+
+    <% if (contacts.length === 0) { %>
+      <p class="empty">Todavia no hay conversaciones. Mandale un mensaje al numero de WhatsApp del bot para empezar.</p>
+    <% } else { %>
+      <ul class="chat-list">
+        <% contacts.forEach(function(c) { %>
+          <li>
+            <a href="/chats/<%= c.id %>" class="chat-row">
+              <div class="chat-row-main">
+                <span class="chat-name"><%= c.display_name || c.phone_number || c.jid %></span>
+                <span class="chat-phone"><%= c.phone_number || '' %></span>
+              </div>
+              <div class="chat-row-meta">
+                <span class="badge <%= c.ai_enabled ? 'badge-ai' : 'badge-human' %>">
+                  <%= c.ai_enabled ? 'IA activa' : 'IA pausada' %>
+                </span>
+                <% if (c.last_message_at) { %>
+                  <span class="chat-time"><%= new Date(c.last_message_at).toLocaleString('es-MX') %></span>
+                <% } %>
+              </div>
+            </a>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </main>
+</body>
+</html>
