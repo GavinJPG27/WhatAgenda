@@ -1,8 +1,6 @@
 const express = require('express');
-const { DateTime } = require('luxon');
 const contactsDb = require('../db/contacts');
 const messagesDb = require('../db/messages');
-const appointmentsDb = require('../db/appointments');
 const config = require('../config');
 const { getStatus, getQr } = require('../whatsapp/state');
 const { qrToDataUrl } = require('../whatsapp/qr');
@@ -45,23 +43,7 @@ router.get('/chats/:id', requireWhatsappConnected, async (req, res) => {
 });
 
 router.get('/calendar', requireWhatsappConnected, async (req, res) => {
-  const startOfToday = DateTime.now().setZone(config.businessTz).startOf('day').toJSDate();
-  const appointments = await appointmentsDb.listAppointments({ from: startOfToday, status: 'confirmed' });
-
-  const groups = [];
-  const groupsByDay = new Map();
-  for (const appt of appointments) {
-    const dayKey = DateTime.fromJSDate(new Date(appt.scheduled_at)).setZone(config.businessTz).toFormat('yyyy-MM-dd');
-    if (!groupsByDay.has(dayKey)) {
-      const label = DateTime.fromJSDate(new Date(appt.scheduled_at)).setZone(config.businessTz).setLocale('es-MX').toFormat("cccc d 'de' LLLL");
-      const group = { dayKey, label, appointments: [] };
-      groupsByDay.set(dayKey, group);
-      groups.push(group);
-    }
-    groupsByDay.get(dayKey).appointments.push(appt);
-  }
-
-  res.render('calendar', { groups, businessTz: config.businessTz });
+  res.render('calendar', { businessTz: config.businessTz });
 });
 
 module.exports = router;

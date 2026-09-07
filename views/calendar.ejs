@@ -12,30 +12,22 @@
 <body>
   <%- include('partials/nav') %>
 
-  <main class="container">
-    <h1>Calendario de citas</h1>
-
-    <div id="calendar-content">
-      <% if (groups.length === 0) { %>
-        <p class="empty">No hay citas confirmadas proximas.</p>
-      <% } else { %>
-        <% groups.forEach(function(group) { %>
-          <section class="day-group">
-            <h2 class="day-label"><%= group.label %></h2>
-            <ul class="appointment-list">
-              <% group.appointments.forEach(function(a) { %>
-                <li class="appointment-row">
-                  <span class="appointment-time"><%= new Date(a.scheduled_at).toLocaleTimeString('es-MX', { timeZone: businessTz, hour: '2-digit', minute: '2-digit' }) %></span>
-                  <span class="appointment-title"><%= a.title || 'Cita' %></span>
-                  <span class="appointment-contact"><%= a.display_name || a.phone_number %></span>
-                  <span class="appointment-duration"><%= a.duration_minutes %> min</span>
-                </li>
-              <% }); %>
-            </ul>
-          </section>
-        <% }); %>
-      <% } %>
+  <main class="container container-wide">
+    <div class="cal-toolbar">
+      <div class="cal-toolbar-nav">
+        <button type="button" id="cal-today" class="cal-btn">Hoy</button>
+        <button type="button" id="cal-prev" class="cal-icon-btn" aria-label="Anterior">&larr;</button>
+        <button type="button" id="cal-next" class="cal-icon-btn" aria-label="Siguiente">&rarr;</button>
+        <h1 id="cal-label">Calendario</h1>
+      </div>
+      <div class="cal-view-switch" role="tablist">
+        <button type="button" class="cal-view-btn" data-view="month">Mes</button>
+        <button type="button" class="cal-view-btn" data-view="week">Semana</button>
+        <button type="button" class="cal-view-btn" data-view="day">Día</button>
+      </div>
     </div>
+
+    <div id="calendar-content" class="cal-content" aria-live="polite"></div>
   </main>
 
   <script>window.BUSINESS_TZ = <%- JSON.stringify(businessTz) %>;</script>

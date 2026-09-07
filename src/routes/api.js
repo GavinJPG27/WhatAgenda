@@ -6,6 +6,8 @@ const sender = require('../whatsapp/sender');
 const { getSock, getStatus, getQr } = require('../whatsapp/state');
 const { qrToDataUrl } = require('../whatsapp/qr');
 const hub = require('../realtime/hub');
+const config = require('../config');
+const { buildCalendarPayload, resolveRange } = require('../calendar/grid');
 
 const router = express.Router();
 
@@ -49,6 +51,20 @@ router.get('/appointments', async (req, res) => {
     status: status || undefined,
   });
   res.json(appointments);
+});
+
+router.get('/calendar', async (req, res) => {
+  const { view, date } = req.query;
+  const resolved = resolveRange({ view, date, tz: config.businessTz });
+
+  const appointmentRows = await appointmentsDb.listAppointments({
+    from: resolved.range.rangeStart.toJSDate(),
+    to: resolved.range.rangeEnd.minus({ millisecond: 1 }).toJSDate(),
+    status: 'confirmed',
+  });
+
+  const { payload } = buildCalendarPayload({ tz: config.businessTz, appointmentRows, resolved });
+  res.json(payload);
 });
 
 router.get('/whatsapp-status', async (req, res) => {
