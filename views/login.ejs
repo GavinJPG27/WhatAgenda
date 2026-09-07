@@ -6,17 +6,16 @@
   <title>Conectar WhatsApp - WhatAgenda</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/login.css">
 </head>
 <body>
-  <div class="pole pole-left" aria-hidden="true"></div>
-  <div class="pole pole-right" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
 
   <main class="login-wrap">
     <div class="login-card">
       <div class="brand-row">
-        <span class="brand-mark"></span>
+        <%- include('partials/brand-mark', { size: 38 }) %>
         <h1 class="brand-name">WhatAgenda</h1>
       </div>
       <p class="tagline">Agenda de citas por WhatsApp</p>

@@ -8,6 +8,16 @@
     return div.innerHTML;
   }
 
+  function initialsFor(label) {
+    return label.trim().replace(/^\+/, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  }
+
+  function avatarClassFor(label) {
+    let sum = 0;
+    for (let i = 0; i < label.length; i++) sum += label.charCodeAt(i);
+    return `avatar-${sum % 6}`;
+  }
+
   function render(contacts) {
     if (contacts.length === 0) {
       container.querySelector('.empty, .chat-list')?.remove();
@@ -15,12 +25,17 @@
       return;
     }
 
-    const html = contacts.map((c) => `
+    const html = contacts.map((c) => {
+      const label = c.display_name || c.phone_number || c.jid || '?';
+      return `
       <li>
         <a href="/chats/${c.id}" class="chat-row">
           <div class="chat-row-main">
-            <span class="chat-name">${escapeHtml(c.display_name || c.phone_number || c.jid)}</span>
-            <span class="chat-phone">${escapeHtml(c.phone_number || '')}</span>
+            <span class="avatar ${avatarClassFor(label)}">${escapeHtml(initialsFor(label))}</span>
+            <div class="chat-row-text">
+              <span class="chat-name">${escapeHtml(c.display_name || c.phone_number || c.jid)}</span>
+              <span class="chat-phone">${escapeHtml(c.phone_number || '')}</span>
+            </div>
           </div>
           <div class="chat-row-meta">
             <span class="badge ${c.ai_enabled ? 'badge-ai' : 'badge-human'}">${c.ai_enabled ? 'IA activa' : 'IA pausada'}</span>
@@ -28,7 +43,8 @@
           </div>
         </a>
       </li>
-    `).join('');
+    `;
+    }).join('');
 
     let ul = container.querySelector('.chat-list');
     if (!ul) {

@@ -1,11 +1,11 @@
 :root {
-  --barber-black: #161311;
-  --barber-charcoal: #24201c;
-  --barber-cream: #f6efdf;
-  --barber-red: #a3222b;
-  --barber-red-dark: #7c1a22;
-  --barber-gold: #c9a24b;
-  --barber-white: #ffffff;
+  --ink: #0f172a;
+  --ink-soft: #475569;
+  --border: #e2e8f0;
+  --brand: #16a34a;
+  --brand-dark: #15803d;
+  --accent: #4f46e5;
+  --surface: #ffffff;
 }
 
 * { box-sizing: border-box; }
@@ -17,62 +17,74 @@ html, body {
 
 body {
   font-family: 'Inter', -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-  background:
-    radial-gradient(circle at 50% 0%, #2a2420 0%, var(--barber-black) 60%);
-  color: var(--barber-cream);
+  background: #eef2f4;
+  color: var(--ink);
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow-x: hidden;
+  overflow: hidden;
+  position: relative;
 }
 
-/* --- postes de barbero decorativos --- */
-.pole {
+/* --- fondo aurora decorativo --- */
+.aurora {
   position: fixed;
-  top: 0;
-  bottom: 0;
-  width: 34px;
-  background: repeating-linear-gradient(
-    45deg,
-    var(--barber-red) 0 18px,
-    var(--barber-white) 18px 36px,
-    var(--barber-gold) 36px 54px
-  );
-  background-size: 76px 76px;
-  animation: pole-spin 2.2s linear infinite;
-  box-shadow: inset 0 0 12px rgba(0,0,0,0.45), 0 0 18px rgba(0,0,0,0.5);
-  opacity: 0.9;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
-.pole-left { left: 0; }
-.pole-right { right: 0; }
-
-@keyframes pole-spin {
-  from { background-position-y: 0; }
-  to { background-position-y: 76px; }
+.aurora span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  animation: drift 16s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(1) {
+  width: 420px; height: 420px;
+  background: #22c55e;
+  top: -120px; left: -100px;
+}
+.aurora span:nth-child(2) {
+  width: 380px; height: 380px;
+  background: #4f46e5;
+  bottom: -140px; right: -80px;
+  animation-delay: -6s;
+}
+.aurora span:nth-child(3) {
+  width: 300px; height: 300px;
+  background: #0d9488;
+  bottom: 10%; left: 8%;
+  animation-delay: -11s;
+  opacity: 0.35;
 }
 
-@media (max-width: 720px) {
-  .pole { width: 16px; }
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(30px, 25px) scale(1.08); }
 }
 
 /* --- tarjeta principal --- */
 .login-wrap {
-  padding: 2rem 4.5rem;
+  position: relative;
+  z-index: 1;
+  padding: 2rem 1.5rem;
   width: 100%;
   display: flex;
   justify-content: center;
 }
 
 .login-card {
-  background: var(--barber-cream);
-  color: var(--barber-black);
+  background: var(--surface);
+  color: var(--ink);
   width: 100%;
-  max-width: 420px;
-  border-radius: 20px;
-  padding: 2.2rem 2rem 2.4rem;
+  max-width: 400px;
+  border-radius: 24px;
+  padding: 2.4rem 2rem 2.6rem;
   text-align: center;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(201,162,75,0.35);
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.14), 0 0 0 1px var(--border);
   animation: card-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -86,52 +98,33 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.65rem;
-  margin-bottom: 0.15rem;
-}
-
-.brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: repeating-linear-gradient(
-    45deg,
-    var(--barber-red) 0 6px,
-    var(--barber-white) 6px 12px,
-    var(--barber-gold) 12px 18px
-  );
-  background-size: 26px 26px;
-  box-shadow: 0 0 0 3px var(--barber-black), inset 0 0 6px rgba(0,0,0,0.4);
-  animation: pole-spin 2.2s linear infinite;
+  margin-bottom: 0.4rem;
 }
 
 .brand-name {
-  font-family: 'Oswald', sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-size: 1.5rem;
   margin: 0;
-  color: var(--barber-red-dark);
+  color: var(--ink);
 }
 
 .tagline {
-  margin: 0 0 1.6rem;
-  color: #6b5d4a;
-  font-size: 0.85rem;
-  font-style: italic;
+  margin: 0 0 1.8rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
 }
 
 .state-title {
-  font-family: 'Oswald', sans-serif;
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 700;
   margin: 0.2rem 0 0.3rem;
-  color: var(--barber-black);
+  color: var(--ink);
 }
 
 .state-subtitle {
   font-size: 0.85rem;
-  color: #6b5d4a;
+  color: var(--ink-soft);
   margin: 0 0 1.2rem;
 }
 
@@ -139,9 +132,9 @@ body {
 .qr-frame {
   display: inline-flex;
   padding: 14px;
-  background: var(--barber-white);
-  border-radius: 14px;
-  border: 3px dashed var(--barber-gold);
+  background: var(--surface);
+  border-radius: 16px;
+  border: 2px solid var(--border);
   animation: qr-pulse 2.4s ease-in-out infinite;
 }
 
@@ -153,18 +146,18 @@ body {
 }
 
 @keyframes qr-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(201,162,75,0.45); }
-  50% { box-shadow: 0 0 0 10px rgba(201,162,75,0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0.25); }
+  50% { box-shadow: 0 0 0 10px rgba(22,163,74,0); }
 }
 
 /* --- estado: esperando conexion --- */
 .spinner {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   margin: 0.4rem auto 1.1rem;
   border-radius: 50%;
-  border: 4px solid rgba(163,34,43,0.15);
-  border-top-color: var(--barber-red);
+  border: 4px solid rgba(79,70,229,0.15);
+  border-top-color: var(--accent);
   animation: spin 0.9s linear infinite;
 }
 
@@ -178,7 +171,7 @@ body {
   height: 64px;
   margin: 0.4rem auto 0.8rem;
   border-radius: 50%;
-  background: #1f7a3d;
+  background: var(--brand);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -191,7 +184,7 @@ body {
 }
 
 .check-circle path {
-  stroke: var(--barber-white);
+  stroke: #ffffff;
   stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;

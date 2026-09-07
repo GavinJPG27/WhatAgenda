@@ -9,6 +9,11 @@ const { qrToDataUrl } = require('../whatsapp/qr');
 
 const router = express.Router();
 
+router.use((req, res, next) => {
+  res.locals.currentPath = req.path;
+  next();
+});
+
 function requireWhatsappConnected(req, res, next) {
   if (getStatus() !== 'open') {
     return res.redirect('/login');
