@@ -1,9 +1,11 @@
 const express = require('express');
 const contactsDb = require('../db/contacts');
 const messagesDb = require('../db/messages');
+const workersDb = require('../db/workers');
 const config = require('../config');
 const { getStatus, getQr } = require('../whatsapp/state');
 const { qrToDataUrl } = require('../whatsapp/qr');
+const asyncHandler = require('../utils/asyncHandler');
 
 const router = express.Router();
 
@@ -21,29 +23,34 @@ function requireWhatsappConnected(req, res, next) {
 
 router.get('/', (req, res) => res.redirect('/chats'));
 
-router.get('/login', async (req, res) => {
+router.get('/login', asyncHandler(async (req, res) => {
   if (getStatus() === 'open') {
     return res.redirect('/chats');
   }
   const status = getStatus();
   const qr = getQr();
   res.render('login', { status, qrDataUrl: qr ? await qrToDataUrl(qr) : null });
-});
+}));
 
-router.get('/chats', requireWhatsappConnected, async (req, res) => {
+router.get('/chats', requireWhatsappConnected, asyncHandler(async (req, res) => {
   const contacts = await contactsDb.listContacts();
   res.render('chats', { contacts });
-});
+}));
 
-router.get('/chats/:id', requireWhatsappConnected, async (req, res) => {
+router.get('/chats/:id', requireWhatsappConnected, asyncHandler(async (req, res) => {
   const contact = await contactsDb.getContact(req.params.id);
   if (!contact) return res.status(404).send('Chat no encontrado');
   const messages = await messagesDb.listMessagesForContact(contact.id, 50);
   res.render('chat', { contact, messages });
-});
+}));
 
-router.get('/calendar', requireWhatsappConnected, async (req, res) => {
+router.get('/calendar', requireWhatsappConnected, asyncHandler(async (req, res) => {
   res.render('calendar', { businessTz: config.businessTz });
-});
+}));
+
+router.get('/workers', requireWhatsappConnected, asyncHandler(async (req, res) => {
+  const workers = await workersDb.listWorkers();
+  res.render('workers', { workers });
+}));
 
 module.exports = router;

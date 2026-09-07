@@ -5,11 +5,12 @@
   const prevBtn = document.getElementById('cal-prev');
   const nextBtn = document.getElementById('cal-next');
   const viewBtns = Array.from(document.querySelectorAll('.cal-view-btn'));
+  const byWorkerBtn = document.getElementById('cal-by-worker');
 
   const HOUR_HEIGHT = 56;
   const WEEKDAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-  let state = { view: 'month', date: null };
+  let state = { view: 'month', date: null, byWorker: false };
   let payload = null;
 
   function escapeHtml(str) {
@@ -113,9 +114,7 @@
     });
   }
 
-  function renderTimeGrid(data) {
-    const startHour = data.startHour;
-    const endHour = data.endHour;
+  function buildTimeGridHtml(startHour, endHour, columns, gridExtraClass) {
     const hourCount = endHour - startHour;
     const bodyHeight = hourCount * HOUR_HEIGHT;
 
@@ -124,8 +123,8 @@
       axisHtml.push(`<div class="cal-time-axis-cell" style="top:${(h - startHour) * HOUR_HEIGHT}px">${hourLabel(h)}</div>`);
     }
 
-    const colsHtml = data.days.map((day) => {
-      const laidOut = layoutDayAppointments(day.appointments);
+    const colsHtml = columns.map((col) => {
+      const laidOut = layoutDayAppointments(col.appointments);
       const linesHtml = [];
       for (let h = startHour; h <= endHour; h++) {
         linesHtml.push(`<div class="cal-hour-line" style="top:${(h - startHour) * HOUR_HEIGHT}px"></div>`);
@@ -144,13 +143,9 @@
         `;
       }).join('');
 
-      const headerClass = day.isToday ? 'cal-time-col-header is-today' : 'cal-time-col-header';
       return `
         <div class="cal-time-col">
-          <div class="${headerClass}">
-            <span class="cal-time-col-weekday">${day.weekdayShort}</span>
-            <span class="cal-time-col-daynum">${day.dayNumber}</span>
-          </div>
+          ${col.headerHtml}
           <div class="cal-time-col-body" style="height:${bodyHeight}px">
             ${linesHtml.join('')}
             ${blocksHtml}
@@ -159,8 +154,8 @@
       `;
     }).join('');
 
-    const gridClass = data.view === 'day' ? 'cal-time-grid cal-time-grid--day' : 'cal-time-grid';
-    content.innerHTML = `
+    const gridClass = ['cal-time-grid', gridExtraClass].filter(Boolean).join(' ');
+    return `
       <div class="${gridClass}">
         <div class="cal-time-axis" style="height:${bodyHeight}px">${axisHtml.join('')}</div>
         <div class="cal-time-columns">${colsHtml}</div>
@@ -168,10 +163,53 @@
     `;
   }
 
+  function renderTimeGrid(data) {
+    const columns = data.days.map((day) => ({
+      appointments: day.appointments,
+      headerHtml: `
+        <div class="cal-time-col-header${day.isToday ? ' is-today' : ''}">
+          <span class="cal-time-col-weekday">${day.weekdayShort}</span>
+          <span class="cal-time-col-daynum">${day.dayNumber}</span>
+        </div>
+      `,
+    }));
+    const gridExtra = data.view === 'day' ? 'cal-time-grid--day' : '';
+    content.innerHTML = buildTimeGridHtml(data.startHour, data.endHour, columns, gridExtra);
+  }
+
+  function renderDayByWorker(data) {
+    const day = data.days[0];
+    const groups = new Map();
+    for (const appt of day.appointments) {
+      const key = appt.workerId || 'unassigned';
+      if (!groups.has(key)) groups.set(key, { name: appt.workerName || 'Sin asignar', appointments: [] });
+      groups.get(key).appointments.push(appt);
+    }
+    let entries = [...groups.values()];
+    if (entries.length === 0) entries = [{ name: 'Sin citas agendadas', appointments: [] }];
+    entries.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+
+    const columns = entries.map((group) => ({
+      appointments: group.appointments,
+      headerHtml: `
+        <div class="cal-time-col-header cal-time-col-header--worker">
+          <span class="cal-time-col-worker-name">${escapeHtml(group.name)}</span>
+        </div>
+      `,
+    }));
+    content.innerHTML = buildTimeGridHtml(data.startHour, data.endHour, columns, 'cal-time-grid--by-worker');
+  }
+
   function render(data) {
     labelEl.textContent = data.label;
     viewBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.view === data.view));
+
+    byWorkerBtn.hidden = data.view !== 'day';
+    if (data.view !== 'day') state.byWorker = false;
+    byWorkerBtn.classList.toggle('active', state.byWorker);
+
     if (data.view === 'month') renderMonth(data);
+    else if (data.view === 'day' && state.byWorker) renderDayByWorker(data);
     else renderTimeGrid(data);
   }
 
@@ -181,7 +219,7 @@
     const res = await fetch(`/api/calendar?${params.toString()}`);
     if (!res.ok) return;
     payload = await res.json();
-    state = { view: payload.view, date: payload.date };
+    state = { view: payload.view, date: payload.date, byWorker: state.byWorker };
     render(payload);
   }
 
@@ -190,6 +228,10 @@
   nextBtn.addEventListener('click', () => payload && load(state.view, payload.nextDate));
   viewBtns.forEach((btn) => {
     btn.addEventListener('click', () => load(btn.dataset.view, state.date));
+  });
+  byWorkerBtn.addEventListener('click', () => {
+    state.byWorker = !state.byWorker;
+    if (payload) render(payload);
   });
 
   const events = new EventSource('/api/events');

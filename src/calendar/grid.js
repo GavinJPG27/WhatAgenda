@@ -95,6 +95,8 @@ function buildCalendarPayload({ view, date, tz, appointmentRows, resolved }) {
       contactId: row.contact_id,
       title: row.title || 'Cita',
       contactName: row.display_name || row.phone_number || '',
+      workerId: row.worker_id || null,
+      workerName: row.worker_name || null,
       startISO: start.toISO(),
       startMinutes: start.hour * 60 + start.minute,
       durationMinutes: row.duration_minutes,

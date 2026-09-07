@@ -24,6 +24,7 @@ const CREATE_APPOINTMENT = {
         scheduled_at: { type: 'string', description: 'Fecha y hora LOCAL del negocio, SIN offset ni zona horaria, formato YYYY-MM-DDTHH:mm:ss, ej. 2026-09-03T15:00:00' },
         duration_minutes: { type: 'integer', description: 'Duracion en minutos, por defecto 30' },
         title: { type: 'string', description: 'Titulo o servicio de la cita' },
+        worker_id: { type: 'integer', description: 'ID del trabajador elegido, tomado de la lista de trabajadores disponibles. Omitir solo si no hay trabajadores disponibles.' },
         notes: { type: 'string' },
         reply_message: { type: 'string', description: 'Mensaje de confirmacion a enviar por WhatsApp' },
       },

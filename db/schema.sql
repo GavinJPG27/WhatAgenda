@@ -28,9 +28,18 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE INDEX IF NOT EXISTS idx_messages_contact_created ON messages (contact_id, created_at);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_wa_id ON messages (wa_message_id) WHERE wa_message_id IS NOT NULL;
 
+CREATE TABLE IF NOT EXISTS workers (
+  id          SERIAL PRIMARY KEY,
+  name        TEXT NOT NULL,
+  active      BOOLEAN NOT NULL DEFAULT true,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS appointments (
   id                 SERIAL PRIMARY KEY,
   contact_id         INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+  worker_id          INTEGER REFERENCES workers(id) ON DELETE SET NULL,
   title              TEXT,
   status             TEXT NOT NULL DEFAULT 'confirmed'
                        CHECK (status IN ('confirmed', 'cancelled', 'completed', 'no_show')),
@@ -42,5 +51,9 @@ CREATE TABLE IF NOT EXISTS appointments (
   updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Si la base de datos ya existia antes de agregar trabajadores:
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS worker_id INTEGER REFERENCES workers(id) ON DELETE SET NULL;
+
 CREATE INDEX IF NOT EXISTS idx_appointments_scheduled_at ON appointments (scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_appointments_contact ON appointments (contact_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_worker ON appointments (worker_id);

@@ -14,6 +14,16 @@ function createApp() {
   app.use(express.static(path.join(__dirname, '..', 'public')));
   app.use('/', dashboardRoutes);
   app.use('/api', apiRoutes);
+
+  app.use((err, req, res, next) => {
+    console.error('[whatagenda] Error en request:', err);
+    if (req.path.startsWith('/api/')) {
+      res.status(500).json({ error: 'Error interno del servidor' });
+    } else {
+      res.status(500).send('Ocurrio un error interno. Revisa la consola del servidor.');
+    }
+  });
+
   return app;
 }
 

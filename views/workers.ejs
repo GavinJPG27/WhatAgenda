@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trabajadores - WhatAgenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/nav') %>
+
+  <main class="container">
+    <h1>Trabajadores</h1>
+    <p class="section-hint">Administra quién puede recibir citas. Desactiva a alguien si no trabaja ese día para que no le agenden.</p>
+
+    <form id="add-worker-form" class="send-form worker-add-form">
+      <input type="text" id="worker-name" name="name" placeholder="Nombre del trabajador..." autocomplete="off" required>
+      <button type="submit">Agregar</button>
+    </form>
+
+    <% if (workers.length === 0) { %>
+      <p class="empty">Todavía no hay trabajadores registrados.</p>
+    <% } else { %>
+      <ul id="worker-list" class="worker-list">
+        <% workers.forEach(function(w) { %>
+          <% var initials = w.name.trim().split(/\s+/).slice(0, 2).map(function(part) { return part[0]; }).join('').toUpperCase();
+             var sum = 0; for (var i = 0; i < w.name.length; i++) { sum += w.name.charCodeAt(i); }
+             var avatarClass = 'avatar-' + (sum % 6); %>
+          <li class="worker-row" data-id="<%= w.id %>">
+            <div class="worker-row-main">
+              <span class="avatar <%= avatarClass %>"><%= initials %></span>
+              <span class="worker-name"><%= w.name %></span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" class="worker-toggle" data-id="<%= w.id %>" <%= w.active ? 'checked' : '' %>>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span class="switch-label"><%= w.active ? 'Disponible' : 'No disponible' %></span>
+            </label>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </main>
+
+  <script src="/js/workers.js"></script>
+</body>
+</html>

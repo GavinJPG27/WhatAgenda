@@ -4,6 +4,7 @@ const { ALL_TOOLS } = require('./tools');
 const { buildMessages } = require('./prompt');
 const messagesDb = require('../db/messages');
 const appointmentsDb = require('../db/appointments');
+const workersDb = require('../db/workers');
 const { localNaiveToUtcIso } = require('./timezone');
 const hub = require('../realtime/hub');
 
@@ -22,12 +23,23 @@ async function dispatchToolCall(contact, name, args) {
     case 'create_appointment': {
       const durationMinutes = args.duration_minutes || 30;
       const scheduledAtUtc = localNaiveToUtcIso(args.scheduled_at);
-      const conflicts = await appointmentsDb.findConflicts(scheduledAtUtc, durationMinutes);
+
+      let workerId = null;
+      if (args.worker_id) {
+        const worker = await workersDb.getWorker(args.worker_id);
+        if (!worker || !worker.active) {
+          return 'Ese trabajador ya no esta disponible, ¿con cual otro te gustaria agendar?';
+        }
+        workerId = worker.id;
+      }
+
+      const conflicts = await appointmentsDb.findConflicts(scheduledAtUtc, durationMinutes, workerId);
       if (conflicts.length > 0) {
         return 'Ese horario ya esta ocupado, ¿tienes otro horario en mente?';
       }
       const created = await appointmentsDb.createAppointment({
         contactId: contact.id,
+        workerId,
         scheduledAt: scheduledAtUtc,
         durationMinutes,
         title: args.title,
@@ -44,7 +56,7 @@ async function dispatchToolCall(contact, name, args) {
         return 'No encontre esa cita, ¿me confirmas cual quieres cambiar?';
       }
       const newScheduledAtUtc = localNaiveToUtcIso(args.new_scheduled_at);
-      const conflicts = await appointmentsDb.findConflicts(newScheduledAtUtc, appointment.duration_minutes, appointment.id);
+      const conflicts = await appointmentsDb.findConflicts(newScheduledAtUtc, appointment.duration_minutes, appointment.worker_id, appointment.id);
       if (conflicts.length > 0) {
         return 'Ese nuevo horario ya esta ocupado, ¿tienes otro horario en mente?';
       }
@@ -73,11 +85,12 @@ async function handleIncomingMessage(contact) {
     return null;
   }
 
-  const [history, upcomingAppointments] = await Promise.all([
+  const [history, upcomingAppointments, activeWorkers] = await Promise.all([
     messagesDb.listMessagesForContact(contact.id, 20),
     appointmentsDb.listUpcomingForContact(contact.id),
+    workersDb.listActiveWorkers(),
   ]);
-  const messages = buildMessages(history, upcomingAppointments);
+  const messages = buildMessages(history, upcomingAppointments, activeWorkers);
 
   const completion = await groq.chat.completions.create({
     model: config.groqModel,

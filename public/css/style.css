@@ -216,6 +216,9 @@ h1, h2 { letter-spacing: -0.01em; }
 .cal-icon-btn { width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .cal-btn:hover, .cal-icon-btn:hover { background: var(--surface-soft); border-color: var(--brand-light); }
 
+.cal-toolbar-right { display: flex; align-items: center; gap: 0.6rem; }
+.cal-by-worker-btn.active { background: var(--brand-soft); border-color: var(--brand-light); color: var(--brand-dark); }
+
 .cal-view-switch { display: flex; gap: 0.15rem; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; padding: 0.2rem; }
 .cal-view-btn {
   font-family: inherit;
@@ -314,3 +317,52 @@ h1, h2 { letter-spacing: -0.01em; }
 .cal-block-time { font-size: 0.68rem; font-weight: 700; color: var(--accent); }
 .cal-block-title { font-size: 0.75rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-block-contact { font-size: 0.68rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.cal-time-col-header--worker { align-items: center; }
+.cal-time-col-worker-name { font-size: 0.85rem; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+/* --- trabajadores --- */
+.section-hint { color: var(--ink-soft); font-size: 0.88rem; margin: -0.75rem 0 1.25rem; }
+.worker-add-form { max-width: 420px; margin-bottom: 1.25rem; }
+
+.worker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.worker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem 1.1rem;
+  box-shadow: var(--shadow-sm);
+}
+.worker-row-main { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.worker-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.switch { display: inline-flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch-track {
+  width: 40px;
+  height: 22px;
+  background: var(--border);
+  border-radius: 999px;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+  transition: transform 0.15s ease;
+}
+.switch input:checked + .switch-track { background: var(--brand); }
+.switch input:checked + .switch-track .switch-thumb { transform: translateX(18px); }
+.switch input:focus-visible + .switch-track { box-shadow: 0 0 0 3px var(--brand-soft); }
+.switch-label { font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); min-width: 6.5rem; text-align: right; }

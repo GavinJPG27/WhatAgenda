@@ -16,14 +16,27 @@ function buildUpcomingDaysTable(days = 14) {
   return lines.join('\n');
 }
 
-function buildSystemPrompt(upcomingAppointments) {
+function buildWorkersBlock(activeWorkers) {
+  if (!activeWorkers || activeWorkers.length === 0) {
+    return 'No hay trabajadores registrados: crea la cita sin worker_id.';
+  }
+  if (activeWorkers.length === 1) {
+    return `Solo hay un trabajador disponible, usalo directamente sin preguntar: id ${activeWorkers[0].id} (${activeWorkers[0].name}).`;
+  }
+  return [
+    'Trabajadores disponibles para agendar (pregunta al contacto con cual prefiere antes de crear la cita, y usa el id exacto en worker_id):',
+    ...activeWorkers.map((w) => `- id ${w.id}: ${w.name}`),
+  ].join('\n');
+}
+
+function buildSystemPrompt(upcomingAppointments, activeWorkers = []) {
   const now = formatDate(new Date());
 
   const appointmentsBlock = upcomingAppointments.length === 0
     ? 'El contacto no tiene citas proximas confirmadas.'
     : [
         'Citas proximas confirmadas del contacto (usa el id exacto para reagendar/cancelar):',
-        ...upcomingAppointments.map((a) => `- id ${a.id}: ${a.title || 'Cita'} el ${formatDate(a.scheduled_at)} (${a.duration_minutes} min)`),
+        ...upcomingAppointments.map((a) => `- id ${a.id}: ${a.title || 'Cita'} el ${formatDate(a.scheduled_at)}${a.worker_name ? ` con ${a.worker_name}` : ''} (${a.duration_minutes} min)`),
       ].join('\n');
 
   return [
@@ -35,6 +48,7 @@ function buildSystemPrompt(upcomingAppointments) {
     'Cuando generes scheduled_at o new_scheduled_at, escribe SIEMPRE la hora local del negocio SIN offset ni sufijo de zona horaria (nunca agregues Z ni +/-HH:mm), formato YYYY-MM-DDTHH:mm:ss.',
     'IMPORTANTE: para saber a que fecha corresponde un dia de la semana (ej. "jueves", "el lunes que viene"), NO calcules tu mismo la fecha. Busca el nombre del dia en esta tabla y usa exactamente la fecha que aparece junto a el:',
     buildUpcomingDaysTable(),
+    buildWorkersBlock(activeWorkers),
     appointmentsBlock,
     'Siempre debes responder llamando exactamente una herramienta.',
   ].join('\n');
@@ -45,8 +59,8 @@ function toGroqRole(sender) {
   return 'assistant';
 }
 
-function buildMessages(history, upcomingAppointments) {
-  const messages = [{ role: 'system', content: buildSystemPrompt(upcomingAppointments) }];
+function buildMessages(history, upcomingAppointments, activeWorkers) {
+  const messages = [{ role: 'system', content: buildSystemPrompt(upcomingAppointments, activeWorkers) }];
   for (const msg of history) {
     if (!msg.body) continue;
     messages.push({ role: toGroqRole(msg.sender), content: msg.body });
