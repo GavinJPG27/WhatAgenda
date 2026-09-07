@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const pool = require('./pool');
 
 async function findOrCreateContact(jid, { phoneNumber, displayName } = {}) {
@@ -36,6 +37,17 @@ async function getContact(id) {
   return result.rows[0] || null;
 }
 
+async function createManualContact(displayName) {
+  const jid = `manual:${crypto.randomUUID()}`;
+  const result = await pool.query(
+    `INSERT INTO contacts (jid, display_name, ai_enabled)
+     VALUES ($1, $2, false)
+     RETURNING *`,
+    [jid, displayName]
+  );
+  return result.rows[0];
+}
+
 async function setAiEnabled(id, aiEnabled) {
   const result = await pool.query(
     'UPDATE contacts SET ai_enabled = $1, updated_at = now() WHERE id = $2 RETURNING *',
@@ -49,5 +61,6 @@ module.exports = {
   touchLastMessageAt,
   listContacts,
   getContact,
+  createManualContact,
   setAiEnabled,
 };

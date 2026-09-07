@@ -31,6 +31,18 @@ async function getAppointment(id) {
   return result.rows[0] || null;
 }
 
+async function getAppointmentWithDetails(id) {
+  const result = await pool.query(
+    `SELECT a.*, c.display_name, c.phone_number, c.jid, w.name AS worker_name
+     FROM appointments a
+     JOIN contacts c ON c.id = a.contact_id
+     LEFT JOIN workers w ON w.id = a.worker_id
+     WHERE a.id = $1`,
+    [id]
+  );
+  return result.rows[0] || null;
+}
+
 async function listUpcomingForContact(contactId, limit = 10) {
   const result = await pool.query(
     `SELECT a.*, w.name AS worker_name
@@ -77,6 +89,7 @@ module.exports = {
   rescheduleAppointment,
   cancelAppointment,
   getAppointment,
+  getAppointmentWithDetails,
   listUpcomingForContact,
   listAppointments,
   findConflicts,

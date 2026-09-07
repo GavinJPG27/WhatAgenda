@@ -10,6 +10,7 @@ const hub = require('../realtime/hub');
 const config = require('../config');
 const { buildCalendarPayload, resolveRange } = require('../calendar/grid');
 const asyncHandler = require('../utils/asyncHandler');
+const { localNaiveToUtcIso } = require('../ai/timezone');
 
 const router = express.Router();
 
@@ -53,6 +54,79 @@ router.get('/appointments', asyncHandler(async (req, res) => {
     status: status || undefined,
   });
   res.json(appointments);
+}));
+
+router.get('/appointments/:id', asyncHandler(async (req, res) => {
+  const appointment = await appointmentsDb.getAppointmentWithDetails(req.params.id);
+  if (!appointment) return res.status(404).json({ error: 'Cita no encontrada' });
+  res.json(appointment);
+}));
+
+router.post('/appointments', asyncHandler(async (req, res) => {
+  const { contactId, contactName, workerId, scheduledAt, durationMinutes, title, notes } = req.body;
+  if (!scheduledAt) {
+    return res.status(400).json({ error: 'Falta la fecha/hora' });
+  }
+
+  let contact;
+  if (contactId) {
+    contact = await contactsDb.getContact(contactId);
+    if (!contact) return res.status(404).json({ error: 'Contacto no encontrado' });
+  } else {
+    const name = (contactName || '').trim();
+    if (!name) return res.status(400).json({ error: 'Escribe un nombre o selecciona un contacto existente' });
+    contact = await contactsDb.createManualContact(name);
+  }
+
+  let resolvedWorkerId = null;
+  if (workerId) {
+    const worker = await workersDb.getWorker(workerId);
+    if (!worker || !worker.active) return res.status(400).json({ error: 'Ese trabajador ya no esta disponible' });
+    resolvedWorkerId = worker.id;
+  }
+
+  let scheduledAtUtc;
+  try {
+    scheduledAtUtc = localNaiveToUtcIso(scheduledAt);
+  } catch (err) {
+    return res.status(400).json({ error: 'Fecha u hora invalida' });
+  }
+
+  const durationMinutesValue = Number(durationMinutes) || 30;
+  const conflicts = await appointmentsDb.findConflicts(scheduledAtUtc, durationMinutesValue, resolvedWorkerId);
+  if (conflicts.length > 0) {
+    return res.status(409).json({ error: 'Ese horario ya esta ocupado para ese trabajador' });
+  }
+
+  const created = await appointmentsDb.createAppointment({
+    contactId: contact.id,
+    workerId: resolvedWorkerId,
+    scheduledAt: scheduledAtUtc,
+    durationMinutes: durationMinutesValue,
+    title,
+    notes,
+    createdBy: 'human',
+  });
+  hub.emit('appointment', {
+    action: 'created',
+    appointment: created,
+    contact: { id: contact.id, display_name: contact.display_name, phone_number: contact.phone_number },
+  });
+  res.json(created);
+}));
+
+router.post('/appointments/:id/cancel', asyncHandler(async (req, res) => {
+  const appointment = await appointmentsDb.getAppointment(req.params.id);
+  if (!appointment) return res.status(404).json({ error: 'Cita no encontrada' });
+
+  const cancelled = await appointmentsDb.cancelAppointment(appointment.id);
+  const contact = await contactsDb.getContact(appointment.contact_id);
+  hub.emit('appointment', {
+    action: 'cancelled',
+    appointment: cancelled,
+    contact: contact ? { id: contact.id, display_name: contact.display_name, phone_number: contact.phone_number } : null,
+  });
+  res.json(cancelled);
 }));
 
 router.get('/calendar', asyncHandler(async (req, res) => {

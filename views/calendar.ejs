@@ -21,6 +21,7 @@
         <h1 id="cal-label">Calendario</h1>
       </div>
       <div class="cal-toolbar-right">
+        <button type="button" id="cal-new-appt" class="cal-btn cal-btn-primary">+ Nueva cita</button>
         <button type="button" id="cal-by-worker" class="cal-btn cal-by-worker-btn" hidden>Por empleado</button>
         <div class="cal-view-switch" role="tablist">
           <button type="button" class="cal-view-btn" data-view="month">Mes</button>
@@ -32,6 +33,64 @@
 
     <div id="calendar-content" class="cal-content" aria-live="polite"></div>
   </main>
+
+  <div id="appt-modal" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="appt-modal-title">
+      <div class="modal-header">
+        <h2 id="appt-modal-title">Detalles de la cita</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="appt-modal-body"></div>
+      <div class="modal-footer">
+        <a id="appt-modal-chat-link" class="cal-btn" href="#">Ver conversación</a>
+        <button type="button" id="appt-modal-cancel-btn" class="cal-btn cal-btn-danger">Cancelar cita</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="new-appt-modal" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="new-appt-modal-title">
+      <div class="modal-header">
+        <h2 id="new-appt-modal-title">Nueva cita</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="new-appt-form">
+        <div class="modal-body modal-form">
+          <label>Nombre
+            <input type="text" id="new-appt-name" list="new-appt-contact-options" placeholder="Escribe el nombre o busca un contacto existente" autocomplete="off">
+            <datalist id="new-appt-contact-options"></datalist>
+          </label>
+          <label>Trabajador
+            <select id="new-appt-worker">
+              <option value="">Sin asignar</option>
+            </select>
+          </label>
+          <label>Servicio / título
+            <input type="text" id="new-appt-title" placeholder="Ej. Corte de cabello">
+          </label>
+          <div class="modal-form-row">
+            <label>Fecha
+              <input type="date" id="new-appt-date" required>
+            </label>
+            <label>Hora
+              <input type="time" id="new-appt-time" required>
+            </label>
+            <label>Duración (min)
+              <input type="number" id="new-appt-duration" min="5" step="5" value="30" required>
+            </label>
+          </div>
+          <label>Notas
+            <textarea id="new-appt-notes" rows="2"></textarea>
+          </label>
+          <p class="modal-error" id="new-appt-error" hidden></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="cal-btn" data-close-modal>Cancelar</button>
+          <button type="submit" class="cal-btn cal-btn-primary">Agendar cita</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script>window.BUSINESS_TZ = <%- JSON.stringify(businessTz) %>;</script>
   <script src="/js/calendar.js"></script>

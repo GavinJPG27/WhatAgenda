@@ -7,11 +7,32 @@
   const viewBtns = Array.from(document.querySelectorAll('.cal-view-btn'));
   const byWorkerBtn = document.getElementById('cal-by-worker');
 
+  const newApptBtn = document.getElementById('cal-new-appt');
+  const newApptModal = document.getElementById('new-appt-modal');
+  const newApptForm = document.getElementById('new-appt-form');
+  const newApptName = document.getElementById('new-appt-name');
+  const newApptContactOptions = document.getElementById('new-appt-contact-options');
+  const newApptWorker = document.getElementById('new-appt-worker');
+  const newApptDate = document.getElementById('new-appt-date');
+  const newApptTime = document.getElementById('new-appt-time');
+  const newApptDuration = document.getElementById('new-appt-duration');
+  const newApptTitle = document.getElementById('new-appt-title');
+  const newApptNotes = document.getElementById('new-appt-notes');
+  const newApptError = document.getElementById('new-appt-error');
+
+  const apptModal = document.getElementById('appt-modal');
+  const apptModalBody = document.getElementById('appt-modal-body');
+  const apptModalChatLink = document.getElementById('appt-modal-chat-link');
+  const apptModalCancelBtn = document.getElementById('appt-modal-cancel-btn');
+
   const HOUR_HEIGHT = 56;
   const WEEKDAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const STATUS_LABELS = { confirmed: 'Confirmada', cancelled: 'Cancelada', completed: 'Completada', no_show: 'No se presentó' };
 
   let state = { view: 'month', date: null, byWorker: false };
   let payload = null;
+  let activePopover = null;
+  let contactLookup = new Map();
 
   function escapeHtml(str) {
     const div = document.createElement('div');
@@ -72,10 +93,10 @@
       const visible = day.appointments.slice(0, 3);
       const overflow = day.appointments.length - visible.length;
       const chips = visible.map((a) => `
-        <a class="cal-chip" href="/chats/${a.contactId}">
+        <button type="button" class="cal-chip" data-appt-id="${a.id}">
           <span class="cal-chip-time">${escapeHtml(a.timeLabel)}</span>
           <span class="cal-chip-title">${escapeHtml(a.title)}</span>
-        </a>
+        </button>
       `).join('');
       const more = overflow > 0
         ? `<button type="button" class="cal-more" data-date="${day.date}">+${overflow} más</button>`
@@ -112,6 +133,7 @@
         load('day', btn.dataset.date);
       });
     });
+    bindApptTriggers();
   }
 
   function buildTimeGridHtml(startHour, endHour, columns, gridExtraClass) {
@@ -135,11 +157,11 @@
         const width = 100 / a.totalCols;
         const left = a.col * width;
         return `
-          <a class="cal-block" href="/chats/${a.contactId}" style="top:${top}px;height:${height}px;left:${left}%;width:calc(${width}% - 4px)">
+          <button type="button" class="cal-block" data-appt-id="${a.id}" style="top:${top}px;height:${height}px;left:${left}%;width:calc(${width}% - 4px)">
             <span class="cal-block-time">${escapeHtml(a.timeLabel)}</span>
             <span class="cal-block-title">${escapeHtml(a.title)}</span>
             ${a.contactName ? `<span class="cal-block-contact">${escapeHtml(a.contactName)}</span>` : ''}
-          </a>
+          </button>
         `;
       }).join('');
 
@@ -175,6 +197,7 @@
     }));
     const gridExtra = data.view === 'day' ? 'cal-time-grid--day' : '';
     content.innerHTML = buildTimeGridHtml(data.startHour, data.endHour, columns, gridExtra);
+    bindApptTriggers();
   }
 
   function renderDayByWorker(data) {
@@ -198,7 +221,217 @@
       `,
     }));
     content.innerHTML = buildTimeGridHtml(data.startHour, data.endHour, columns, 'cal-time-grid--by-worker');
+    bindApptTriggers();
   }
+
+  function bindApptTriggers() {
+    content.querySelectorAll('.cal-chip, .cal-block').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openAppointmentMenu(el, el.dataset.apptId);
+      });
+    });
+  }
+
+  function closeAppointmentMenu() {
+    if (activePopover) {
+      activePopover.remove();
+      activePopover = null;
+    }
+    document.removeEventListener('click', onDocClickCloseMenu);
+  }
+
+  function onDocClickCloseMenu(e) {
+    if (activePopover && !activePopover.contains(e.target)) closeAppointmentMenu();
+  }
+
+  function openAppointmentMenu(triggerEl, appointmentId) {
+    closeAppointmentMenu();
+
+    const menu = document.createElement('div');
+    menu.className = 'cal-popover';
+    menu.innerHTML = `
+      <button type="button" data-action="view">Ver detalles</button>
+      <button type="button" class="danger" data-action="cancel">Cancelar cita</button>
+    `;
+    document.body.appendChild(menu);
+
+    const rect = triggerEl.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    let top = rect.bottom + 4;
+    let left = rect.left;
+    if (left + menuRect.width > window.innerWidth - 8) left = window.innerWidth - menuRect.width - 8;
+    if (top + menuRect.height > window.innerHeight - 8) top = rect.top - menuRect.height - 4;
+    menu.style.top = `${Math.max(8, top)}px`;
+    menu.style.left = `${Math.max(8, left)}px`;
+
+    menu.querySelector('[data-action="view"]').addEventListener('click', () => {
+      closeAppointmentMenu();
+      openDetailModal(appointmentId);
+    });
+    menu.querySelector('[data-action="cancel"]').addEventListener('click', () => {
+      closeAppointmentMenu();
+      quickCancel(appointmentId);
+    });
+
+    activePopover = menu;
+    setTimeout(() => document.addEventListener('click', onDocClickCloseMenu), 0);
+  }
+
+  async function quickCancel(id) {
+    if (!confirm('¿Cancelar esta cita?')) return;
+    const res = await fetch(`/api/appointments/${id}/cancel`, { method: 'POST' });
+    if (!res.ok) {
+      alert('No se pudo cancelar la cita');
+      return;
+    }
+    if (payload) load(state.view, state.date);
+  }
+
+  function showModal(modal) {
+    modal.hidden = false;
+  }
+
+  function closeModal(modal) {
+    modal.hidden = true;
+  }
+
+  async function openDetailModal(id) {
+    const res = await fetch(`/api/appointments/${id}`);
+    if (!res.ok) {
+      alert('No se pudo cargar la cita');
+      return;
+    }
+    const appt = await res.json();
+    renderDetailModal(appt);
+    showModal(apptModal);
+  }
+
+  function renderDetailModal(appt) {
+    const start = new Date(appt.scheduled_at);
+    const fields = [
+      ['Servicio', appt.title || 'Cita'],
+      ['Cliente', appt.display_name || appt.phone_number || '—'],
+      ['Teléfono', appt.phone_number || '—'],
+      ['Trabajador', appt.worker_name || 'Sin asignar'],
+      ['Fecha y hora', start.toLocaleString('es-MX', { timeZone: window.BUSINESS_TZ, dateStyle: 'full', timeStyle: 'short' })],
+      ['Duración', `${appt.duration_minutes} min`],
+      ['Notas', appt.notes || '—'],
+    ];
+    apptModalBody.innerHTML = `
+      <span class="detail-status detail-status-${appt.status}">${escapeHtml(STATUS_LABELS[appt.status] || appt.status)}</span>
+      ${fields.map(([label, value]) => `
+        <div class="detail-field">
+          <span class="detail-field-label">${escapeHtml(label)}</span>
+          <span class="detail-field-value">${escapeHtml(String(value))}</span>
+        </div>
+      `).join('')}
+    `;
+    apptModalChatLink.href = `/chats/${appt.contact_id}`;
+    apptModalCancelBtn.hidden = appt.status !== 'confirmed';
+    apptModalCancelBtn.dataset.apptId = appt.id;
+  }
+
+  apptModalCancelBtn.addEventListener('click', async () => {
+    const id = apptModalCancelBtn.dataset.apptId;
+    if (!confirm('¿Cancelar esta cita?')) return;
+    const res = await fetch(`/api/appointments/${id}/cancel`, { method: 'POST' });
+    if (!res.ok) {
+      alert('No se pudo cancelar la cita');
+      return;
+    }
+    closeModal(apptModal);
+    if (payload) load(state.view, state.date);
+  });
+
+  document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => closeModal(btn.closest('.modal-overlay')));
+  });
+  document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeModal(overlay);
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('.modal-overlay:not([hidden])').forEach(closeModal);
+    closeAppointmentMenu();
+  });
+
+  async function openNewApptModal() {
+    newApptError.hidden = true;
+    newApptForm.reset();
+    newApptDuration.value = 30;
+    newApptDate.value = state.date || new Date().toISOString().slice(0, 10);
+    contactLookup = new Map();
+
+    const [contactsRes, workersRes] = await Promise.all([
+      fetch('/api/chats'),
+      fetch('/api/workers'),
+    ]);
+    const contacts = contactsRes.ok ? await contactsRes.json() : [];
+    const workers = workersRes.ok ? await workersRes.json() : [];
+
+    newApptContactOptions.innerHTML = contacts.map((c) => {
+      const label = c.display_name || c.phone_number || c.jid;
+      const optionText = label + (c.phone_number ? ' — ' + c.phone_number : '');
+      contactLookup.set(optionText, c.id);
+      return `<option value="${escapeHtml(optionText)}"></option>`;
+    }).join('');
+
+    newApptWorker.innerHTML = '<option value="">Sin asignar</option>' + workers
+      .filter((w) => w.active)
+      .map((w) => `<option value="${w.id}">${escapeHtml(w.name)}</option>`)
+      .join('');
+
+    showModal(newApptModal);
+  }
+
+  newApptBtn.addEventListener('click', openNewApptModal);
+
+  newApptForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    newApptError.hidden = true;
+
+    const typedValue = newApptName.value.trim();
+    const matchedContactId = contactLookup.get(typedValue) || null;
+    const name = matchedContactId ? '' : typedValue;
+
+    if (!matchedContactId && !name) {
+      newApptError.textContent = 'Escribe el nombre de quien agenda.';
+      newApptError.hidden = false;
+      return;
+    }
+
+    const scheduledAt = `${newApptDate.value}T${newApptTime.value}:00`;
+    const submitBtn = newApptForm.querySelector('[type="submit"]');
+    submitBtn.disabled = true;
+    try {
+      const res = await fetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contactId: matchedContactId,
+          contactName: matchedContactId ? undefined : name,
+          workerId: newApptWorker.value ? Number(newApptWorker.value) : null,
+          title: newApptTitle.value.trim(),
+          scheduledAt,
+          durationMinutes: Number(newApptDuration.value) || 30,
+          notes: newApptNotes.value.trim(),
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        newApptError.textContent = err.error || 'No se pudo agendar la cita.';
+        newApptError.hidden = false;
+        return;
+      }
+      closeModal(newApptModal);
+      if (payload) load(state.view, state.date);
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
 
   function render(data) {
     labelEl.textContent = data.label;

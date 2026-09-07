@@ -274,12 +274,17 @@ h1, h2 { letter-spacing: -0.01em; }
   align-items: baseline;
   background: var(--brand-soft);
   color: var(--brand-dark);
+  border: none;
   border-radius: 6px;
   padding: 0.1rem 0.4rem;
+  font-family: inherit;
   font-size: 0.7rem;
   text-decoration: none;
   overflow: hidden;
   white-space: nowrap;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
 }
 .cal-chip-time { font-weight: 700; flex-shrink: 0; }
 .cal-chip-title { overflow: hidden; text-overflow: ellipsis; }
@@ -302,16 +307,20 @@ h1, h2 { letter-spacing: -0.01em; }
 .cal-block {
   position: absolute;
   background: var(--accent-soft);
+  border: none;
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-md) var(--radius-md) var(--radius-md) 0;
   padding: 0.25rem 0.45rem;
   overflow: hidden;
   text-decoration: none;
+  font-family: inherit;
   color: var(--ink);
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-sm);
   transition: box-shadow 0.15s ease;
+  cursor: pointer;
+  text-align: left;
 }
 .cal-block:hover { box-shadow: var(--shadow-md); z-index: 2; }
 .cal-block-time { font-size: 0.68rem; font-weight: 700; color: var(--accent); }
@@ -366,3 +375,123 @@ h1, h2 { letter-spacing: -0.01em; }
 .switch input:checked + .switch-track .switch-thumb { transform: translateX(18px); }
 .switch input:focus-visible + .switch-track { box-shadow: 0 0 0 3px var(--brand-soft); }
 .switch-label { font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); min-width: 6.5rem; text-align: right; }
+
+/* --- botones de acento y peligro --- */
+.cal-btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.cal-btn-primary:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+.cal-btn-danger { background: var(--surface); border-color: #fecaca; color: #dc2626; }
+.cal-btn-danger:hover { background: #fef2f2; border-color: #fca5a5; }
+
+/* --- menu rapido por cita --- */
+.cal-popover {
+  position: fixed;
+  z-index: 90;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  padding: 0.35rem;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.cal-popover button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+  width: 100%;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cal-popover button:hover { background: var(--surface-soft); }
+.cal-popover button.danger { color: #dc2626; }
+.cal-popover button.danger:hover { background: #fef2f2; }
+
+/* --- modales --- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+}
+.modal-overlay[hidden] { display: none; }
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.modal-header h2 { font-size: 1.05rem; margin: 0; font-weight: 800; }
+.modal-close {
+  border: none;
+  background: none;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--ink-soft);
+  padding: 0.2rem 0.4rem;
+}
+.modal-close:hover { color: var(--ink); }
+.modal-body { padding: 1.1rem 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; }
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.modal-form label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
+.modal-form input,
+.modal-form select,
+.modal-form textarea {
+  font-family: inherit;
+  font-size: 0.92rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+.modal-form input:focus,
+.modal-form select:focus,
+.modal-form textarea:focus {
+  outline: none;
+  border-color: var(--brand-light);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+.modal-form-row { display: flex; gap: 0.7rem; }
+.modal-form-row label { flex: 1; }
+.modal-error { color: #dc2626; font-size: 0.82rem; margin: 0; }
+
+/* --- ficha de detalle de cita --- */
+.detail-field { display: flex; flex-direction: column; gap: 0.15rem; }
+.detail-field-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.detail-field-value { font-size: 0.95rem; color: var(--ink); }
+.detail-status { display: inline-flex; align-self: flex-start; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+.detail-status-confirmed { background: var(--brand-soft); color: var(--brand-dark); }
+.detail-status-cancelled { background: #fee2e2; color: #dc2626; }
+.detail-status-completed { background: var(--accent-soft); color: var(--accent); }
+.detail-status-no_show { background: var(--warn-soft); color: var(--warn); }
