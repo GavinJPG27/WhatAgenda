@@ -3,6 +3,8 @@ const contactsDb = require('../db/contacts');
 const messagesDb = require('../db/messages');
 const appointmentsDb = require('../db/appointments');
 const workersDb = require('../db/workers');
+const catalogDb = require('../db/catalog');
+const { resolveCatalogItems } = require('../appointments/catalogSelection');
 const sender = require('../whatsapp/sender');
 const { getSock, getStatus, getQr } = require('../whatsapp/state');
 const { qrToDataUrl } = require('../whatsapp/qr');
@@ -59,11 +61,12 @@ router.get('/appointments', asyncHandler(async (req, res) => {
 router.get('/appointments/:id', asyncHandler(async (req, res) => {
   const appointment = await appointmentsDb.getAppointmentWithDetails(req.params.id);
   if (!appointment) return res.status(404).json({ error: 'Cita no encontrada' });
-  res.json(appointment);
+  const items = await appointmentsDb.getAppointmentItems(appointment.id);
+  res.json({ ...appointment, items });
 }));
 
 router.post('/appointments', asyncHandler(async (req, res) => {
-  const { contactId, contactName, workerId, scheduledAt, durationMinutes, title, notes } = req.body;
+  const { contactId, contactName, workerId, scheduledAt, durationMinutes, title, notes, itemIds } = req.body;
   if (!scheduledAt) {
     return res.status(400).json({ error: 'Falta la fecha/hora' });
   }
@@ -107,12 +110,18 @@ router.post('/appointments', asyncHandler(async (req, res) => {
     notes,
     createdBy: 'human',
   });
+
+  const resolvedItems = await resolveCatalogItems(itemIds);
+  const savedItems = resolvedItems.length > 0
+    ? await appointmentsDb.addAppointmentItems(created.id, resolvedItems)
+    : [];
+
   hub.emit('appointment', {
     action: 'created',
     appointment: created,
     contact: { id: contact.id, display_name: contact.display_name, phone_number: contact.phone_number },
   });
-  res.json(created);
+  res.json({ ...created, items: savedItems });
 }));
 
 router.post('/appointments/:id/cancel', asyncHandler(async (req, res) => {
@@ -160,6 +169,40 @@ router.post('/workers/:id/toggle', asyncHandler(async (req, res) => {
   if (!worker) return res.status(404).json({ error: 'Trabajador no encontrado' });
 
   const updated = await workersDb.setActive(worker.id, !worker.active);
+  res.json(updated);
+}));
+
+router.get('/catalog', asyncHandler(async (req, res) => {
+  res.json(await catalogDb.listCatalogItems());
+}));
+
+router.post('/catalog', asyncHandler(async (req, res) => {
+  const { type, name, price, durationMinutes } = req.body;
+  if (!['product', 'service'].includes(type)) {
+    return res.status(400).json({ error: 'El tipo debe ser producto o servicio' });
+  }
+  const trimmedName = (name || '').trim();
+  if (!trimmedName) return res.status(400).json({ error: 'Falta el nombre' });
+
+  const priceValue = Number(price);
+  if (!Number.isFinite(priceValue) || priceValue < 0) {
+    return res.status(400).json({ error: 'Precio invalido' });
+  }
+
+  const item = await catalogDb.createCatalogItem({
+    type,
+    name: trimmedName,
+    price: priceValue,
+    durationMinutes: type === 'service' ? Number(durationMinutes) || null : null,
+  });
+  res.json(item);
+}));
+
+router.post('/catalog/:id/toggle', asyncHandler(async (req, res) => {
+  const item = await catalogDb.getCatalogItem(req.params.id);
+  if (!item) return res.status(404).json({ error: 'No encontrado' });
+
+  const updated = await catalogDb.setActive(item.id, !item.active);
   res.json(updated);
 }));
 

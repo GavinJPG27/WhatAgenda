@@ -19,6 +19,9 @@
   const newApptTitle = document.getElementById('new-appt-title');
   const newApptNotes = document.getElementById('new-appt-notes');
   const newApptError = document.getElementById('new-appt-error');
+  const newApptCatalogPicker = document.getElementById('new-appt-catalog-picker');
+  const newApptCatalogTotal = document.getElementById('new-appt-catalog-total');
+  const newApptCatalogTotalValue = document.getElementById('new-appt-catalog-total-value');
 
   const apptModal = document.getElementById('appt-modal');
   const apptModalBody = document.getElementById('appt-modal-body');
@@ -318,6 +321,25 @@
       ['Duración', `${appt.duration_minutes} min`],
       ['Notas', appt.notes || '—'],
     ];
+    const items = appt.items || [];
+    const itemsTotal = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+    const itemsHtml = items.length > 0 ? `
+      <div class="detail-field">
+        <span class="detail-field-label">Productos y servicios</span>
+        <div class="detail-items">
+          ${items.map((item) => `
+            <div class="detail-item-row">
+              <span class="detail-item-name">${escapeHtml(item.name)}${item.quantity > 1 ? ` x${item.quantity}` : ''}</span>
+              <span class="detail-item-price">$${(Number(item.price) * item.quantity).toFixed(2)}</span>
+            </div>
+          `).join('')}
+          <div class="detail-items-total">
+            <span>Total estimado</span>
+            <span>$${itemsTotal.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>
+    ` : '';
     apptModalBody.innerHTML = `
       <span class="detail-status detail-status-${appt.status}">${escapeHtml(STATUS_LABELS[appt.status] || appt.status)}</span>
       ${fields.map(([label, value]) => `
@@ -326,6 +348,7 @@
           <span class="detail-field-value">${escapeHtml(String(value))}</span>
         </div>
       `).join('')}
+      ${itemsHtml}
     `;
     apptModalChatLink.href = `/chats/${appt.contact_id}`;
     apptModalCancelBtn.hidden = appt.status !== 'confirmed';
@@ -358,19 +381,34 @@
     closeAppointmentMenu();
   });
 
+  function updateCatalogTotal() {
+    const checked = Array.from(newApptCatalogPicker.querySelectorAll('input:checked'));
+    const total = checked.reduce((sum, input) => sum + Number(input.dataset.price), 0);
+    const durationSum = checked.reduce((sum, input) => sum + Number(input.dataset.duration || 0), 0);
+
+    newApptCatalogTotal.hidden = checked.length === 0;
+    newApptCatalogTotalValue.textContent = `$${total.toFixed(2)}`;
+    if (durationSum > 0) newApptDuration.value = durationSum;
+  }
+
+  newApptCatalogPicker.addEventListener('change', updateCatalogTotal);
+
   async function openNewApptModal() {
     newApptError.hidden = true;
     newApptForm.reset();
     newApptDuration.value = 30;
     newApptDate.value = state.date || new Date().toISOString().slice(0, 10);
     contactLookup = new Map();
+    newApptCatalogTotal.hidden = true;
 
-    const [contactsRes, workersRes] = await Promise.all([
+    const [contactsRes, workersRes, catalogRes] = await Promise.all([
       fetch('/api/chats'),
       fetch('/api/workers'),
+      fetch('/api/catalog'),
     ]);
     const contacts = contactsRes.ok ? await contactsRes.json() : [];
     const workers = workersRes.ok ? await workersRes.json() : [];
+    const catalog = catalogRes.ok ? await catalogRes.json() : [];
 
     newApptContactOptions.innerHTML = contacts.map((c) => {
       const label = c.display_name || c.phone_number || c.jid;
@@ -383,6 +421,17 @@
       .filter((w) => w.active)
       .map((w) => `<option value="${w.id}">${escapeHtml(w.name)}</option>`)
       .join('');
+
+    const activeCatalog = catalog.filter((c) => c.active);
+    newApptCatalogPicker.innerHTML = activeCatalog.length === 0
+      ? '<span class="catalog-picker-empty">No hay productos ni servicios registrados.</span>'
+      : activeCatalog.map((c) => `
+        <label class="catalog-picker-item">
+          <input type="checkbox" value="${c.id}" data-price="${Number(c.price)}" data-duration="${c.duration_minutes || 0}">
+          <span class="catalog-picker-item-name">${escapeHtml(c.name)}</span>
+          <span class="catalog-picker-item-price">$${Number(c.price).toFixed(2)}</span>
+        </label>
+      `).join('');
 
     showModal(newApptModal);
   }
@@ -403,6 +452,8 @@
       return;
     }
 
+    const itemIds = Array.from(newApptCatalogPicker.querySelectorAll('input:checked')).map((input) => Number(input.value));
+
     const scheduledAt = `${newApptDate.value}T${newApptTime.value}:00`;
     const submitBtn = newApptForm.querySelector('[type="submit"]');
     submitBtn.disabled = true;
@@ -418,6 +469,7 @@
           scheduledAt,
           durationMinutes: Number(newApptDuration.value) || 30,
           notes: newApptNotes.value.trim(),
+          itemIds,
         }),
       });
       if (!res.ok) {

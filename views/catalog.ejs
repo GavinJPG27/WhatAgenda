@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Productos y servicios - WhatAgenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/nav') %>
+
+  <main class="container">
+    <h1>Productos y servicios</h1>
+    <p class="section-hint">Este catálogo es lo que el bot de WhatsApp ofrece al agendar. Desactiva un producto o servicio para dejar de ofrecerlo sin borrar su historial.</p>
+
+    <button type="button" id="catalog-add-toggle" class="cal-btn cal-btn-primary catalog-add-toggle">+ Agregar producto o servicio</button>
+
+    <form id="add-catalog-form" class="catalog-add-form" hidden>
+      <div class="modal-form-row">
+        <label>Tipo
+          <select id="catalog-type">
+            <option value="service">Servicio</option>
+            <option value="product">Producto</option>
+          </select>
+        </label>
+        <label>Nombre
+          <input type="text" id="catalog-name" placeholder="Ej. Corte de cabello" autocomplete="off" required>
+        </label>
+      </div>
+      <div class="modal-form-row">
+        <label>Precio
+          <input type="number" id="catalog-price" min="0" step="0.01" placeholder="0.00" required>
+        </label>
+        <label id="catalog-duration-wrap">Duración (min)
+          <input type="number" id="catalog-duration" min="5" step="5" placeholder="30">
+        </label>
+        <div class="catalog-add-submit">
+          <button type="button" id="catalog-add-cancel" class="cal-btn">Cancelar</button>
+          <button type="submit" class="cal-btn cal-btn-primary">Agregar</button>
+        </div>
+      </div>
+    </form>
+
+    <% if (items.length === 0) { %>
+      <p class="empty">Todavía no hay productos ni servicios registrados.</p>
+    <% } else { %>
+      <ul id="catalog-list" class="catalog-list">
+        <% items.forEach(function(item) { %>
+          <li class="catalog-row" data-id="<%= item.id %>">
+            <div class="catalog-row-main">
+              <span class="badge <%= item.type === 'service' ? 'badge-service' : 'badge-product' %>">
+                <%= item.type === 'service' ? 'Servicio' : 'Producto' %>
+              </span>
+              <span class="catalog-name"><%= item.name %></span>
+            </div>
+            <div class="catalog-row-meta">
+              <span class="catalog-price">$<%= Number(item.price).toFixed(2) %></span>
+              <% if (item.duration_minutes) { %>
+                <span class="catalog-duration"><%= item.duration_minutes %> min</span>
+              <% } %>
+              <label class="switch">
+                <input type="checkbox" class="catalog-toggle" data-id="<%= item.id %>" <%= item.active ? 'checked' : '' %>>
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span class="switch-label"><%= item.active ? 'Activo' : 'Inactivo' %></span>
+              </label>
+            </div>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </main>
+
+  <script src="/js/catalog.js"></script>
+</body>
+</html>

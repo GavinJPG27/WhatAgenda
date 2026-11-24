@@ -2,6 +2,7 @@ const express = require('express');
 const contactsDb = require('../db/contacts');
 const messagesDb = require('../db/messages');
 const workersDb = require('../db/workers');
+const catalogDb = require('../db/catalog');
 const config = require('../config');
 const { getStatus, getQr } = require('../whatsapp/state');
 const { qrToDataUrl } = require('../whatsapp/qr');
@@ -51,6 +52,11 @@ router.get('/calendar', requireWhatsappConnected, asyncHandler(async (req, res) 
 router.get('/workers', requireWhatsappConnected, asyncHandler(async (req, res) => {
   const workers = await workersDb.listWorkers();
   res.render('workers', { workers });
+}));
+
+router.get('/catalog', requireWhatsappConnected, asyncHandler(async (req, res) => {
+  const items = await catalogDb.listCatalogItems();
+  res.render('catalog', { items });
 }));
 
 module.exports = router;

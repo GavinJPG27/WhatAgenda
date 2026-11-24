@@ -68,6 +68,15 @@
           <label>Servicio / título
             <input type="text" id="new-appt-title" placeholder="Ej. Corte de cabello">
           </label>
+          <label>Productos y servicios
+            <div class="catalog-picker" id="new-appt-catalog-picker">
+              <span class="catalog-picker-empty">Cargando...</span>
+            </div>
+          </label>
+          <div class="catalog-picker-total" id="new-appt-catalog-total" hidden>
+            <span>Total estimado</span>
+            <span id="new-appt-catalog-total-value">$0.00</span>
+          </div>
           <div class="modal-form-row">
             <label>Fecha
               <input type="date" id="new-appt-date" required>

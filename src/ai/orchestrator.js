@@ -5,6 +5,8 @@ const { buildMessages } = require('./prompt');
 const messagesDb = require('../db/messages');
 const appointmentsDb = require('../db/appointments');
 const workersDb = require('../db/workers');
+const catalogDb = require('../db/catalog');
+const { resolveCatalogItems } = require('../appointments/catalogSelection');
 const { localNaiveToUtcIso } = require('./timezone');
 const hub = require('../realtime/hub');
 
@@ -21,7 +23,6 @@ async function dispatchToolCall(contact, name, args) {
       return args.question;
 
     case 'create_appointment': {
-      const durationMinutes = args.duration_minutes || 30;
       const scheduledAtUtc = localNaiveToUtcIso(args.scheduled_at);
 
       let workerId = null;
@@ -32,6 +33,10 @@ async function dispatchToolCall(contact, name, args) {
         }
         workerId = worker.id;
       }
+
+      const items = await resolveCatalogItems(args.item_ids);
+      const summedDuration = items.reduce((sum, item) => sum + item.durationMinutes, 0);
+      const durationMinutes = summedDuration > 0 ? summedDuration : (args.duration_minutes || 30);
 
       const conflicts = await appointmentsDb.findConflicts(scheduledAtUtc, durationMinutes, workerId);
       if (conflicts.length > 0) {
@@ -46,6 +51,9 @@ async function dispatchToolCall(contact, name, args) {
         notes: args.notes,
         createdBy: 'ai',
       });
+      if (items.length > 0) {
+        await appointmentsDb.addAppointmentItems(created.id, items);
+      }
       emitAppointment('created', created, contact);
       return args.reply_message;
     }
@@ -85,12 +93,13 @@ async function handleIncomingMessage(contact) {
     return null;
   }
 
-  const [history, upcomingAppointments, activeWorkers] = await Promise.all([
+  const [history, upcomingAppointments, activeWorkers, activeCatalog] = await Promise.all([
     messagesDb.listMessagesForContact(contact.id, 20),
     appointmentsDb.listUpcomingForContact(contact.id),
     workersDb.listActiveWorkers(),
+    catalogDb.listActiveCatalogItems(),
   ]);
-  const messages = buildMessages(history, upcomingAppointments, activeWorkers);
+  const messages = buildMessages(history, upcomingAppointments, activeWorkers, activeCatalog);
 
   const completion = await groq.chat.completions.create({
     model: config.groqModel,

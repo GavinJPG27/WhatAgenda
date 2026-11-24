@@ -29,7 +29,23 @@ function buildWorkersBlock(activeWorkers) {
   ].join('\n');
 }
 
-function buildSystemPrompt(upcomingAppointments, activeWorkers = []) {
+function buildCatalogBlock(activeCatalog) {
+  if (!activeCatalog || activeCatalog.length === 0) {
+    return 'No hay productos ni servicios registrados: agenda la cita sin item_ids, sin ofrecer catalogo.';
+  }
+  const lines = activeCatalog.map((c) => {
+    const kind = c.type === 'service' ? 'servicio' : 'producto';
+    const duration = c.duration_minutes ? `, ${c.duration_minutes} min` : '';
+    return `- id ${c.id} [${kind}]: ${c.name}, $${Number(c.price).toFixed(2)}${duration}`;
+  });
+  return [
+    'Catalogo de productos y servicios disponibles (usa el id exacto en item_ids al crear la cita):',
+    ...lines,
+    'Cuando el contacto quiera agendar, pregunta de forma natural que servicio o producto desea (no le impongas ni recites la lista completa sin que la pida). Si no sabe que hay disponible, resume brevemente el catalogo de forma natural, sin ser invasivo. Despues de anotar cada eleccion, pregunta si desea agregar algo mas antes de confirmar la cita. Al confirmar en reply_message, menciona los items elegidos y el total estimado (suma de sus precios de la lista de arriba).',
+  ].join('\n');
+}
+
+function buildSystemPrompt(upcomingAppointments, activeWorkers = [], activeCatalog = []) {
   const now = formatDate(new Date());
 
   const appointmentsBlock = upcomingAppointments.length === 0
@@ -49,6 +65,7 @@ function buildSystemPrompt(upcomingAppointments, activeWorkers = []) {
     'IMPORTANTE: para saber a que fecha corresponde un dia de la semana (ej. "jueves", "el lunes que viene"), NO calcules tu mismo la fecha. Busca el nombre del dia en esta tabla y usa exactamente la fecha que aparece junto a el:',
     buildUpcomingDaysTable(),
     buildWorkersBlock(activeWorkers),
+    buildCatalogBlock(activeCatalog),
     appointmentsBlock,
     'Siempre debes responder llamando exactamente una herramienta.',
   ].join('\n');
@@ -59,8 +76,8 @@ function toGroqRole(sender) {
   return 'assistant';
 }
 
-function buildMessages(history, upcomingAppointments, activeWorkers) {
-  const messages = [{ role: 'system', content: buildSystemPrompt(upcomingAppointments, activeWorkers) }];
+function buildMessages(history, upcomingAppointments, activeWorkers, activeCatalog) {
+  const messages = [{ role: 'system', content: buildSystemPrompt(upcomingAppointments, activeWorkers, activeCatalog) }];
   for (const msg of history) {
     if (!msg.body) continue;
     messages.push({ role: toGroqRole(msg.sender), content: msg.body });

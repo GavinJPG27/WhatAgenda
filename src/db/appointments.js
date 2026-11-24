@@ -71,6 +71,32 @@ async function listAppointments({ from, to, status } = {}) {
   return result.rows;
 }
 
+async function addAppointmentItems(appointmentId, items) {
+  if (!items || items.length === 0) return [];
+  const values = [];
+  const placeholders = items.map((item, i) => {
+    const base = i * 5;
+    values.push(appointmentId, item.catalogItemId || null, item.name, item.price, item.quantity || 1);
+    return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`;
+  }).join(', ');
+
+  const result = await pool.query(
+    `INSERT INTO appointment_items (appointment_id, catalog_item_id, name, price, quantity)
+     VALUES ${placeholders}
+     RETURNING *`,
+    values
+  );
+  return result.rows;
+}
+
+async function getAppointmentItems(appointmentId) {
+  const result = await pool.query(
+    'SELECT * FROM appointment_items WHERE appointment_id = $1 ORDER BY id ASC',
+    [appointmentId]
+  );
+  return result.rows;
+}
+
 async function findConflicts(scheduledAt, durationMinutes, workerId = null, excludeAppointmentId = null) {
   const result = await pool.query(
     `SELECT * FROM appointments
@@ -92,5 +118,7 @@ module.exports = {
   getAppointmentWithDetails,
   listUpcomingForContact,
   listAppointments,
+  addAppointmentItems,
+  getAppointmentItems,
   findConflicts,
 };

@@ -57,3 +57,26 @@ ALTER TABLE appointments ADD COLUMN IF NOT EXISTS worker_id INTEGER REFERENCES w
 CREATE INDEX IF NOT EXISTS idx_appointments_scheduled_at ON appointments (scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_appointments_contact ON appointments (contact_id);
 CREATE INDEX IF NOT EXISTS idx_appointments_worker ON appointments (worker_id);
+
+CREATE TABLE IF NOT EXISTS catalog_items (
+  id                SERIAL PRIMARY KEY,
+  type              TEXT NOT NULL CHECK (type IN ('product', 'service')),
+  name              TEXT NOT NULL,
+  price             NUMERIC(10,2) NOT NULL,
+  duration_minutes  INTEGER,
+  active            BOOLEAN NOT NULL DEFAULT true,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS appointment_items (
+  id                SERIAL PRIMARY KEY,
+  appointment_id    INTEGER NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
+  catalog_item_id   INTEGER REFERENCES catalog_items(id) ON DELETE SET NULL,
+  name              TEXT NOT NULL,
+  price             NUMERIC(10,2) NOT NULL,
+  quantity          INTEGER NOT NULL DEFAULT 1,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_appointment_items_appointment ON appointment_items (appointment_id);

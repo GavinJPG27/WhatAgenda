@@ -25,6 +25,11 @@ const CREATE_APPOINTMENT = {
         duration_minutes: { type: 'integer', description: 'Duracion en minutos, por defecto 30' },
         title: { type: 'string', description: 'Titulo o servicio de la cita' },
         worker_id: { type: 'integer', description: 'ID del trabajador elegido, tomado de la lista de trabajadores disponibles. Omitir solo si no hay trabajadores disponibles.' },
+        item_ids: {
+          type: 'array',
+          items: { type: 'integer' },
+          description: 'IDs exactos de los productos/servicios elegidos por el contacto, tomados del catalogo activo. Omitir o dejar vacio si no hay catalogo o el contacto no especifico nada.',
+        },
         notes: { type: 'string' },
         reply_message: { type: 'string', description: 'Mensaje de confirmacion a enviar por WhatsApp' },
       },
