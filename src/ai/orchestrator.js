@@ -8,10 +8,20 @@ const workersDb = require('../db/workers');
 const catalogDb = require('../db/catalog');
 const { resolveCatalogItems } = require('../appointments/catalogSelection');
 const { localNaiveToUtcIso } = require('./timezone');
+const availability = require('../appointments/availability');
 const hub = require('../realtime/hub');
 
 function emitAppointment(action, appointment, contact) {
   hub.emit('appointment', { action, appointment, contact: { id: contact.id, display_name: contact.display_name, phone_number: contact.phone_number } });
+}
+
+// arma la respuesta cuando el horario no se puede, con opciones libres
+async function unavailableReply(check, { scheduledAtUtc, durationMinutes, workerId, excludeId }) {
+  const slots = await availability.suggestSlots({ fromUtc: scheduledAtUtc, durationMinutes, workerId, excludeId });
+  if (slots.length === 0) {
+    return `${check.message} No encontré horarios libres en los próximos días, ¿qué otra fecha te acomoda?`;
+  }
+  return `${check.message} Te puedo ofrecer: ${slots.map(availability.formatSlot).join(', ')}. ¿Cuál te acomoda?`;
 }
 
 async function dispatchToolCall(contact, name, args) {
@@ -38,9 +48,9 @@ async function dispatchToolCall(contact, name, args) {
       const summedDuration = items.reduce((sum, item) => sum + item.durationMinutes, 0);
       const durationMinutes = summedDuration > 0 ? summedDuration : (args.duration_minutes || 30);
 
-      const conflicts = await appointmentsDb.findConflicts(scheduledAtUtc, durationMinutes, workerId);
-      if (conflicts.length > 0) {
-        return 'Ese horario ya esta ocupado, ¿tienes otro horario en mente?';
+      const check = await availability.checkAvailability({ scheduledAtUtc, durationMinutes, workerId });
+      if (!check.ok) {
+        return unavailableReply(check, { scheduledAtUtc, durationMinutes, workerId });
       }
       const created = await appointmentsDb.createAppointment({
         contactId: contact.id,
@@ -64,11 +74,17 @@ async function dispatchToolCall(contact, name, args) {
         return 'No encontre esa cita, ¿me confirmas cual quieres cambiar?';
       }
       const newScheduledAtUtc = localNaiveToUtcIso(args.new_scheduled_at);
-      const conflicts = await appointmentsDb.findConflicts(newScheduledAtUtc, appointment.duration_minutes, appointment.worker_id, appointment.id);
-      if (conflicts.length > 0) {
-        return 'Ese nuevo horario ya esta ocupado, ¿tienes otro horario en mente?';
+      const slotArgs = {
+        scheduledAtUtc: newScheduledAtUtc,
+        durationMinutes: appointment.duration_minutes,
+        workerId: appointment.worker_id,
+        excludeId: appointment.id,
+      };
+      const check = await availability.checkAvailability(slotArgs);
+      if (!check.ok) {
+        return unavailableReply(check, slotArgs);
       }
-      const rescheduled = await appointmentsDb.rescheduleAppointment(appointment.id, newScheduledAtUtc);
+      const rescheduled = await appointmentsDb.rescheduleAppointment(appointment.id, newScheduledAtUtc, appointment.worker_id);
       emitAppointment('rescheduled', rescheduled, contact);
       return args.reply_message;
     }
@@ -89,17 +105,14 @@ async function dispatchToolCall(contact, name, args) {
 }
 
 async function handleIncomingMessage(contact) {
-  if (!contact.ai_enabled) {
-    return null;
-  }
-
-  const [history, upcomingAppointments, activeWorkers, activeCatalog] = await Promise.all([
+  const [history, upcomingAppointments, activeWorkers, activeCatalog, businessHours] = await Promise.all([
     messagesDb.listMessagesForContact(contact.id, 20),
     appointmentsDb.listUpcomingForContact(contact.id),
     workersDb.listActiveWorkers(),
     catalogDb.listActiveCatalogItems(),
+    availability.getBusinessHours(),
   ]);
-  const messages = buildMessages(history, upcomingAppointments, activeWorkers, activeCatalog);
+  const messages = buildMessages(history, upcomingAppointments, activeWorkers, activeCatalog, businessHours);
 
   const completion = await groq.chat.completions.create({
     model: config.groqModel,

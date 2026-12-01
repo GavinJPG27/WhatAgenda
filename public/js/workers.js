@@ -1,7 +1,17 @@
 (function () {
   const form = document.getElementById('add-worker-form');
   const nameInput = document.getElementById('worker-name');
-  const container = document.querySelector('main.container');
+  const root = document.getElementById('worker-list-root');
+
+  const modal = document.getElementById('worker-modal');
+  const editForm = document.getElementById('worker-edit-form');
+  const editName = document.getElementById('worker-edit-name');
+  const editUsesBusiness = document.getElementById('worker-edit-uses-business');
+  const editWeek = document.getElementById('worker-edit-week');
+  const editError = document.getElementById('worker-edit-error');
+
+  let workers = window.__WORKERS__ || [];
+  let editingId = null;
 
   function escapeHtml(str) {
     const div = document.createElement('div');
@@ -19,26 +29,108 @@
     return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   }
 
-  function bindToggle(input) {
-    input.addEventListener('change', async () => {
-      input.disabled = true;
-      try {
-        const res = await fetch(`/api/workers/${input.dataset.id}/toggle`, { method: 'POST' });
-        if (!res.ok) {
-          alert('No se pudo actualizar la disponibilidad');
-          input.checked = !input.checked;
-          return;
-        }
-        const worker = await res.json();
-        const label = input.closest('.switch').querySelector('.switch-label');
-        label.textContent = worker.active ? 'Disponible' : 'No disponible';
-      } finally {
-        input.disabled = false;
-      }
-    });
+  function render() {
+    if (workers.length === 0) {
+      root.innerHTML = '<p class="empty">Todavía no hay trabajadores registrados.</p>';
+      return;
+    }
+    root.innerHTML = `<ul class="worker-list">${workers.map((w) => `
+      <li class="worker-row" data-id="${w.id}">
+        <div class="worker-row-main">
+          <span class="avatar ${avatarClassFor(w.name)}">${escapeHtml(initialsFor(w.name))}</span>
+          <div class="chat-row-text">
+            <span class="worker-name">${escapeHtml(w.name)}</span>
+            <span class="row-subtext">${escapeHtml(w.schedule ? WeekEditor.summary(w.schedule) : 'Horario del negocio')}</span>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="cal-btn worker-edit" data-id="${w.id}">Editar</button>
+          <label class="switch">
+            <input type="checkbox" class="worker-toggle" data-id="${w.id}" ${w.active ? 'checked' : ''}>
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-label">${w.active ? 'Disponible' : 'No disponible'}</span>
+          </label>
+        </div>
+      </li>`).join('')}</ul>`;
   }
 
-  document.querySelectorAll('.worker-toggle').forEach(bindToggle);
+  function replaceWorker(updated) {
+    workers = workers.map((w) => (w.id === updated.id ? updated : w));
+    render();
+  }
+
+  root.addEventListener('change', async (e) => {
+    const input = e.target.closest('.worker-toggle');
+    if (!input) return;
+    input.disabled = true;
+    const res = await fetch(`/api/workers/${input.dataset.id}/toggle`, { method: 'POST' });
+    if (!res.ok) {
+      alert('No se pudo actualizar la disponibilidad');
+      input.checked = !input.checked;
+      input.disabled = false;
+      return;
+    }
+    replaceWorker(await res.json());
+  });
+
+  root.addEventListener('click', (e) => {
+    const btn = e.target.closest('.worker-edit');
+    if (btn) openEdit(Number(btn.dataset.id));
+  });
+
+  function syncWeekVisibility() {
+    editWeek.hidden = editUsesBusiness.checked;
+  }
+  editUsesBusiness.addEventListener('change', syncWeekVisibility);
+
+  function openEdit(id) {
+    const worker = workers.find((w) => w.id === id);
+    if (!worker) return;
+    editingId = id;
+    editError.hidden = true;
+    editName.value = worker.name;
+    editUsesBusiness.checked = !worker.schedule;
+    WeekEditor.render(editWeek, worker.schedule || window.__BUSINESS_HOURS__);
+    syncWeekVisibility();
+    modal.hidden = false;
+    editName.focus();
+  }
+
+  function closeModal() {
+    modal.hidden = true;
+    editingId = null;
+  }
+
+  modal.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', closeModal));
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+  editForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    editError.hidden = true;
+    const button = editForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const res = await fetch(`/api/workers/${editingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: editName.value.trim(),
+          schedule: editUsesBusiness.checked ? null : WeekEditor.read(editWeek),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        editError.textContent = data.error || 'No se pudo guardar';
+        editError.hidden = false;
+        return;
+      }
+      replaceWorker(data);
+      closeModal();
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -58,37 +150,13 @@
         alert(err.error || 'No se pudo agregar el trabajador');
         return;
       }
-      const worker = await res.json();
-
-      let list = container.querySelector('#worker-list');
-      if (!list) {
-        container.querySelector('.empty')?.remove();
-        list = document.createElement('ul');
-        list.id = 'worker-list';
-        list.className = 'worker-list';
-        container.appendChild(list);
-      }
-
-      const li = document.createElement('li');
-      li.className = 'worker-row';
-      li.dataset.id = worker.id;
-      li.innerHTML = `
-        <div class="worker-row-main">
-          <span class="avatar ${avatarClassFor(worker.name)}">${escapeHtml(initialsFor(worker.name))}</span>
-          <span class="worker-name">${escapeHtml(worker.name)}</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" class="worker-toggle" data-id="${worker.id}" checked>
-          <span class="switch-track"><span class="switch-thumb"></span></span>
-          <span class="switch-label">Disponible</span>
-        </label>
-      `;
-      list.appendChild(li);
-      bindToggle(li.querySelector('.worker-toggle'));
-
+      workers = [...workers, await res.json()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      render();
       nameInput.value = '';
     } finally {
       submitBtn.disabled = false;
     }
   });
+
+  render();
 })();

@@ -41,8 +41,30 @@
         <button type="button" class="modal-close" data-close-modal aria-label="Cerrar">&times;</button>
       </div>
       <div class="modal-body" id="appt-modal-body"></div>
-      <div class="modal-footer">
+      <form id="reschedule-form" class="modal-body modal-form reschedule-form" hidden>
+        <span class="detail-field-label">Reagendar</span>
+        <div class="modal-form-row">
+          <label>Fecha
+            <input type="date" id="reschedule-date" required>
+          </label>
+          <label>Hora
+            <input type="time" id="reschedule-time" required>
+          </label>
+        </div>
+        <label>Trabajador
+          <select id="reschedule-worker"></select>
+        </label>
+        <p class="modal-error" id="reschedule-error" hidden></p>
+        <div class="reschedule-actions">
+          <button type="button" id="reschedule-cancel" class="cal-btn">Volver</button>
+          <button type="submit" class="cal-btn cal-btn-primary">Guardar y avisar al cliente</button>
+        </div>
+      </form>
+      <div class="modal-footer modal-footer-wrap" id="appt-modal-footer">
         <a id="appt-modal-chat-link" class="cal-btn" href="#">Ver conversación</a>
+        <button type="button" id="appt-modal-reschedule-btn" class="cal-btn">Reagendar</button>
+        <button type="button" id="appt-modal-completed-btn" class="cal-btn">Completada</button>
+        <button type="button" id="appt-modal-noshow-btn" class="cal-btn">No asistió</button>
         <button type="button" id="appt-modal-cancel-btn" class="cal-btn cal-btn-danger">Cancelar cita</button>
       </div>
     </div>

@@ -204,6 +204,45 @@ body {
 
 .state { animation: fade-in 0.35s ease; }
 
+/* --- formularios de acceso --- */
+.auth-form { display: flex; flex-direction: column; gap: 0.9rem; text-align: left; }
+.auth-form label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
+.auth-form input {
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+.auth-form input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(22,163,74,0.15); }
+.auth-error { margin: 0; color: #dc2626; font-size: 0.85rem; }
+.auth-submit {
+  margin-top: 0.3rem;
+  padding: 0.75rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.auth-submit:hover { background: var(--brand-dark); }
+
+.card-footer-form {
+  margin-top: 1.6rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.link-btn { border: none; background: none; color: var(--accent); font-family: inherit; font-weight: 600; font-size: 0.8rem; cursor: pointer; padding: 0; }
+.link-btn:hover { text-decoration: underline; }
+
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

@@ -28,6 +28,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   font-family: 'Inter', -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
@@ -552,3 +553,81 @@ h1, h2 { letter-spacing: -0.01em; }
 .catalog-picker-item-price { color: var(--ink-soft); font-weight: 600; font-size: 0.82rem; }
 .catalog-picker-total { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.88rem; color: var(--ink); }
 .catalog-picker-total[hidden] { display: none; }
+
+/* --- usuario en la barra superior --- */
+.topnav-user { margin-left: auto; display: flex; align-items: center; gap: 0.7rem; }
+.topnav-user-name { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.85rem; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.topnav-user-name small { font-size: 0.7rem; font-weight: 500; color: var(--muted); }
+.nav-alert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+/* --- alertas de chat --- */
+.badge-alert { background: #fee2e2; color: #b91c1c; border-color: rgba(185,28,28,0.2); cursor: inherit; }
+.chat-row.needs-attention { border-color: #fca5a5; background: #fff7f7; }
+.attention-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: var(--radius-md);
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 1rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.attention-banner .cal-btn { flex-shrink: 0; }
+
+/* --- filas con acciones (trabajadores, usuarios) --- */
+.row-actions { display: flex; align-items: center; gap: 0.8rem; flex-shrink: 0; }
+.row-subtext { font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.worker-row.is-inactive { opacity: 0.6; }
+.checkbox-label { flex-direction: row !important; align-items: center; gap: 0.5rem !important; cursor: pointer; }
+.checkbox-label input { width: auto; }
+.modal-wide { max-width: 560px; }
+
+/* --- editor de horario semanal --- */
+.panel-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem; box-shadow: var(--shadow-sm); }
+.panel-card-footer { display: flex; justify-content: flex-end; align-items: center; gap: 0.8rem; margin-top: 1rem; }
+.form-status { font-size: 0.85rem; font-weight: 600; color: var(--brand-dark); }
+.form-status.is-error { color: #dc2626; }
+.week-editor { display: flex; flex-direction: column; gap: 0.5rem; }
+.week-row { display: flex; align-items: center; gap: 0.6rem; }
+.week-day { display: flex !important; flex-direction: row !important; align-items: center; gap: 0.5rem !important; width: 8rem; font-weight: 600; color: var(--ink); cursor: pointer; font-size: 0.9rem; }
+.week-day input { width: auto; }
+.week-row input[type="time"] {
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+.week-sep { color: var(--muted); font-size: 0.85rem; }
+.week-closed-label { display: none; color: var(--muted); font-size: 0.85rem; font-style: italic; }
+.week-row.is-closed input[type="time"], .week-row.is-closed .week-sep { display: none; }
+.week-row.is-closed .week-closed-label { display: inline; }
+
+/* --- estados de cita en el calendario --- */
+.cal-chip.is-completed, .cal-block.is-completed { background: #f1f5f9; color: var(--ink-soft); border-left-color: var(--muted); }
+.cal-block.is-completed .cal-block-time { color: var(--ink-soft); }
+.cal-chip.is-no_show, .cal-block.is-no_show { background: var(--warn-soft); color: var(--warn); border-left-color: var(--warn); text-decoration: line-through; }
+.cal-block.is-no_show .cal-block-time { color: var(--warn); }
+
+.modal-footer-wrap { flex-wrap: wrap; }
+.reschedule-form { border-top: 1px solid var(--border); }
+.reschedule-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }

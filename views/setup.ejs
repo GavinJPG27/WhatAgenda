@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuración inicial - WhatAgenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/login.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <main class="login-wrap">
+    <div class="login-card">
+      <div class="brand-row">
+        <%- include('partials/brand-mark', { size: 38 }) %>
+        <h1 class="brand-name">WhatAgenda</h1>
+      </div>
+      <p class="tagline">Bienvenido. Crea la cuenta de administrador para empezar.</p>
+
+      <form method="post" action="/setup" class="auth-form">
+        <label>Tu nombre
+          <input type="text" name="name" value="<%= values.name || '' %>" autocomplete="name" autofocus required>
+        </label>
+        <label>Usuario
+          <input type="text" name="username" value="<%= values.username || '' %>" autocomplete="username" required>
+        </label>
+        <label>Contraseña (mínimo 8 caracteres)
+          <input type="password" name="password" autocomplete="new-password" minlength="8" required>
+        </label>
+        <label>Repite la contraseña
+          <input type="password" name="password_confirm" autocomplete="new-password" minlength="8" required>
+        </label>
+        <% if (error) { %><p class="auth-error"><%= error %></p><% } %>
+        <button type="submit" class="auth-submit">Crear cuenta</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>
