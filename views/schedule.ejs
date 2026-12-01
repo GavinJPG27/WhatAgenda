@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Horarios - WhatAgenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/nav') %>
+
+  <main class="container">
+    <h1>Horario de atención</h1>
+    <p class="section-hint">El bot solo agenda dentro de este horario. Si un trabajador tiene un horario distinto, configúralo en Trabajadores.</p>
+
+    <form id="schedule-form" class="panel-card">
+      <div id="business-week" class="week-editor"></div>
+      <div class="panel-card-footer">
+        <span id="schedule-status" class="form-status" hidden></span>
+        <button type="submit" class="cal-btn cal-btn-primary">Guardar horario</button>
+      </div>
+    </form>
+  </main>
+
+  <script>window.__BUSINESS_HOURS__ = <%- JSON.stringify(businessHours) %>;</script>
+  <script src="/js/week.js"></script>
+  <script src="/js/schedule.js"></script>
+</body>
+</html>

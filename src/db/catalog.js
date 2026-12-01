@@ -31,6 +31,16 @@ async function createCatalogItem({ type, name, price, durationMinutes }) {
   return result.rows[0];
 }
 
+async function updateCatalogItem(id, { type, name, price, durationMinutes }) {
+  const result = await pool.query(
+    `UPDATE catalog_items SET type = $1, name = $2, price = $3, duration_minutes = $4, updated_at = now()
+     WHERE id = $5
+     RETURNING *`,
+    [type, name, price, durationMinutes || null, id]
+  );
+  return result.rows[0] || null;
+}
+
 async function setActive(id, active) {
   const result = await pool.query(
     'UPDATE catalog_items SET active = $1, updated_at = now() WHERE id = $2 RETURNING *',
@@ -45,5 +55,6 @@ module.exports = {
   getCatalogItem,
   getCatalogItemsByIds,
   createCatalogItem,
+  updateCatalogItem,
   setActive,
 };

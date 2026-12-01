@@ -14,37 +14,47 @@
 
   <main class="container">
     <h1>Trabajadores</h1>
-    <p class="section-hint">Administra quién puede recibir citas. Desactiva a alguien si no trabaja ese día para que no le agenden.</p>
+    <p class="section-hint">Administra quién puede recibir citas y en qué horario. Desactiva a alguien para que no le agenden.</p>
 
     <form id="add-worker-form" class="send-form worker-add-form">
       <input type="text" id="worker-name" name="name" placeholder="Nombre del trabajador..." autocomplete="off" required>
       <button type="submit">Agregar</button>
     </form>
 
-    <% if (workers.length === 0) { %>
-      <p class="empty">Todavía no hay trabajadores registrados.</p>
-    <% } else { %>
-      <ul id="worker-list" class="worker-list">
-        <% workers.forEach(function(w) { %>
-          <% var initials = w.name.trim().split(/\s+/).slice(0, 2).map(function(part) { return part[0]; }).join('').toUpperCase();
-             var sum = 0; for (var i = 0; i < w.name.length; i++) { sum += w.name.charCodeAt(i); }
-             var avatarClass = 'avatar-' + (sum % 6); %>
-          <li class="worker-row" data-id="<%= w.id %>">
-            <div class="worker-row-main">
-              <span class="avatar <%= avatarClass %>"><%= initials %></span>
-              <span class="worker-name"><%= w.name %></span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" class="worker-toggle" data-id="<%= w.id %>" <%= w.active ? 'checked' : '' %>>
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-              <span class="switch-label"><%= w.active ? 'Disponible' : 'No disponible' %></span>
-            </label>
-          </li>
-        <% }); %>
-      </ul>
-    <% } %>
+    <div id="worker-list-root"></div>
   </main>
 
+  <div id="worker-modal" class="modal-overlay" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="worker-modal-title">
+      <div class="modal-header">
+        <h2 id="worker-modal-title">Editar trabajador</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="worker-edit-form">
+        <div class="modal-body modal-form">
+          <label>Nombre
+            <input type="text" id="worker-edit-name" required>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="worker-edit-uses-business">
+            Usa el horario del negocio
+          </label>
+          <div id="worker-edit-week" class="week-editor"></div>
+          <p class="modal-error" id="worker-edit-error" hidden></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="cal-btn" data-close-modal>Cancelar</button>
+          <button type="submit" class="cal-btn cal-btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    window.__WORKERS__ = <%- JSON.stringify(workers).replace(/</g, '\\u003c') %>;
+    window.__BUSINESS_HOURS__ = <%- JSON.stringify(businessHours) %>;
+  </script>
+  <script src="/js/week.js"></script>
   <script src="/js/workers.js"></script>
 </body>
 </html>

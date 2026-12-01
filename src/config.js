@@ -13,6 +13,7 @@ module.exports = {
   databaseUrl: required('DATABASE_URL'),
   groqApiKey: process.env.GROQ_API_KEY || '',
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+  groqWhisperModel: process.env.GROQ_WHISPER_MODEL || 'whisper-large-v3-turbo',
   businessTz: process.env.BUSINESS_TZ || 'America/Mexico_City',
   authDir: process.env.AUTH_DIR || './auth',
 };

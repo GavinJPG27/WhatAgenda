@@ -39,40 +39,15 @@
         </label>
         <div class="catalog-add-submit">
           <button type="button" id="catalog-add-cancel" class="cal-btn">Cancelar</button>
-          <button type="submit" class="cal-btn cal-btn-primary">Agregar</button>
+          <button type="submit" id="catalog-submit" class="cal-btn cal-btn-primary">Agregar</button>
         </div>
       </div>
     </form>
 
-    <% if (items.length === 0) { %>
-      <p class="empty">Todavía no hay productos ni servicios registrados.</p>
-    <% } else { %>
-      <ul id="catalog-list" class="catalog-list">
-        <% items.forEach(function(item) { %>
-          <li class="catalog-row" data-id="<%= item.id %>">
-            <div class="catalog-row-main">
-              <span class="badge <%= item.type === 'service' ? 'badge-service' : 'badge-product' %>">
-                <%= item.type === 'service' ? 'Servicio' : 'Producto' %>
-              </span>
-              <span class="catalog-name"><%= item.name %></span>
-            </div>
-            <div class="catalog-row-meta">
-              <span class="catalog-price">$<%= Number(item.price).toFixed(2) %></span>
-              <% if (item.duration_minutes) { %>
-                <span class="catalog-duration"><%= item.duration_minutes %> min</span>
-              <% } %>
-              <label class="switch">
-                <input type="checkbox" class="catalog-toggle" data-id="<%= item.id %>" <%= item.active ? 'checked' : '' %>>
-                <span class="switch-track"><span class="switch-thumb"></span></span>
-                <span class="switch-label"><%= item.active ? 'Activo' : 'Inactivo' %></span>
-              </label>
-            </div>
-          </li>
-        <% }); %>
-      </ul>
-    <% } %>
+    <div id="catalog-list-root"></div>
   </main>
 
+  <script>window.__CATALOG__ = <%- JSON.stringify(items).replace(/</g, '\\u003c') %>;</script>
   <script src="/js/catalog.js"></script>
 </body>
 </html>

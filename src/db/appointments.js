@@ -10,12 +10,49 @@ async function createAppointment({ contactId, workerId, scheduledAt, durationMin
   return result.rows[0];
 }
 
-async function rescheduleAppointment(id, scheduledAt) {
+async function rescheduleAppointment(id, scheduledAt, workerId) {
   const result = await pool.query(
-    `UPDATE appointments SET scheduled_at = $1, updated_at = now() WHERE id = $2 RETURNING *`,
-    [scheduledAt, id]
+    `UPDATE appointments
+     SET scheduled_at = $1, worker_id = $2, reminder_sent_at = NULL, updated_at = now()
+     WHERE id = $3
+     RETURNING *`,
+    [scheduledAt, workerId || null, id]
   );
   return result.rows[0] || null;
+}
+
+async function setStatus(id, status) {
+  const result = await pool.query(
+    `UPDATE appointments SET status = $1, updated_at = now() WHERE id = $2 RETURNING *`,
+    [status, id]
+  );
+  return result.rows[0] || null;
+}
+
+// citas confirmadas que empiezan dentro de los proximos N minutos y aun no tienen recordatorio
+async function listDueReminders(minutes) {
+  const result = await pool.query(
+    `SELECT a.*, c.jid, c.display_name, c.phone_number, w.name AS worker_name
+     FROM appointments a
+     JOIN contacts c ON c.id = a.contact_id
+     LEFT JOIN workers w ON w.id = a.worker_id
+     WHERE a.status = 'confirmed'
+       AND a.reminder_sent_at IS NULL
+       AND a.scheduled_at > now()
+       AND a.scheduled_at <= now() + ($1 || ' minutes')::interval
+       AND a.updated_at < a.scheduled_at - ($1 || ' minutes')::interval
+       AND c.jid NOT LIKE 'manual:%'`,
+    [minutes]
+  );
+  return result.rows;
+}
+
+async function markReminderSent(id) {
+  const result = await pool.query(
+    'UPDATE appointments SET reminder_sent_at = now() WHERE id = $1 AND reminder_sent_at IS NULL RETURNING id',
+    [id]
+  );
+  return result.rowCount > 0;
 }
 
 async function cancelAppointment(id) {
@@ -56,7 +93,7 @@ async function listUpcomingForContact(contactId, limit = 10) {
   return result.rows;
 }
 
-async function listAppointments({ from, to, status } = {}) {
+async function listAppointments({ from, to, statuses } = {}) {
   const result = await pool.query(
     `SELECT a.*, c.display_name, c.phone_number, w.name AS worker_name, w.active AS worker_active
      FROM appointments a
@@ -64,9 +101,9 @@ async function listAppointments({ from, to, status } = {}) {
      LEFT JOIN workers w ON w.id = a.worker_id
      WHERE ($1::timestamptz IS NULL OR a.scheduled_at >= $1)
        AND ($2::timestamptz IS NULL OR a.scheduled_at <= $2)
-       AND ($3::text IS NULL OR a.status = $3)
+       AND ($3::text[] IS NULL OR a.status = ANY($3))
      ORDER BY a.scheduled_at ASC`,
-    [from || null, to || null, status || null]
+    [from || null, to || null, statuses && statuses.length ? statuses : null]
   );
   return result.rows;
 }
@@ -113,6 +150,9 @@ async function findConflicts(scheduledAt, durationMinutes, workerId = null, excl
 module.exports = {
   createAppointment,
   rescheduleAppointment,
+  setStatus,
+  listDueReminders,
+  markReminderSent,
   cancelAppointment,
   getAppointment,
   getAppointmentWithDetails,

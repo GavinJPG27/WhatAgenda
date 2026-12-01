@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usuarios - WhatAgenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/nav') %>
+
+  <main class="container">
+    <h1>Usuarios</h1>
+    <p class="section-hint">Quién puede entrar al panel. Un administrador ve todo; un operador solo ve chats y calendario.</p>
+
+    <button type="button" id="user-add-btn" class="cal-btn cal-btn-primary catalog-add-toggle">+ Agregar usuario</button>
+
+    <div id="user-list-root"></div>
+  </main>
+
+  <div id="user-modal" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+      <div class="modal-header">
+        <h2 id="user-modal-title">Usuario</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="user-form">
+        <div class="modal-body modal-form">
+          <label>Nombre
+            <input type="text" id="user-name" required>
+          </label>
+          <label>Usuario
+            <input type="text" id="user-username" autocomplete="off" required>
+          </label>
+          <label>Rol
+            <select id="user-role">
+              <option value="operator">Operador (chats y calendario)</option>
+              <option value="admin">Administrador (todo)</option>
+            </select>
+          </label>
+          <label><span id="user-password-label">Contraseña (mínimo 8 caracteres)</span>
+            <input type="password" id="user-password" autocomplete="new-password">
+          </label>
+          <label class="checkbox-label" id="user-active-wrap">
+            <input type="checkbox" id="user-active">
+            Activo (puede iniciar sesión)
+          </label>
+          <p class="modal-error" id="user-error" hidden></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="cal-btn" data-close-modal>Cancelar</button>
+          <button type="submit" class="cal-btn cal-btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    window.__USERS__ = <%- JSON.stringify(users).replace(/</g, '\\u003c') %>;
+    window.__CURRENT_USER_ID__ = <%- JSON.stringify(user.id) %>;
+  </script>
+  <script src="/js/users.js"></script>
+</body>
+</html>

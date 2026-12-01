@@ -27,6 +27,16 @@
   const apptModalBody = document.getElementById('appt-modal-body');
   const apptModalChatLink = document.getElementById('appt-modal-chat-link');
   const apptModalCancelBtn = document.getElementById('appt-modal-cancel-btn');
+  const apptModalFooter = document.getElementById('appt-modal-footer');
+  const apptModalRescheduleBtn = document.getElementById('appt-modal-reschedule-btn');
+  const apptModalCompletedBtn = document.getElementById('appt-modal-completed-btn');
+  const apptModalNoShowBtn = document.getElementById('appt-modal-noshow-btn');
+  const rescheduleForm = document.getElementById('reschedule-form');
+  const rescheduleDate = document.getElementById('reschedule-date');
+  const rescheduleTime = document.getElementById('reschedule-time');
+  const rescheduleWorker = document.getElementById('reschedule-worker');
+  const rescheduleError = document.getElementById('reschedule-error');
+  const rescheduleCancel = document.getElementById('reschedule-cancel');
 
   const HOUR_HEIGHT = 56;
   const WEEKDAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -36,6 +46,23 @@
   let payload = null;
   let activePopover = null;
   let contactLookup = new Map();
+  let currentAppt = null;
+
+  // envia una cita; si esta fuera de horario pregunta y reintenta con force
+  async function postAppointment(url, body) {
+    let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let data = await res.json().catch(() => ({}));
+    if (res.status === 409 && data.canForce && confirm(`${data.error}\n\n¿Agendar de todos modos?`)) {
+      res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, force: true }) });
+      data = await res.json().catch(() => ({}));
+    }
+    return { ok: res.ok, data };
+  }
+
+  function notifiedNote(data) {
+    if (data.notified) return;
+    alert('La cita se guardó, pero no se pudo avisar al cliente por WhatsApp (contacto sin WhatsApp o WhatsApp desconectado).');
+  }
 
   function escapeHtml(str) {
     const div = document.createElement('div');
@@ -96,7 +123,7 @@
       const visible = day.appointments.slice(0, 3);
       const overflow = day.appointments.length - visible.length;
       const chips = visible.map((a) => `
-        <button type="button" class="cal-chip" data-appt-id="${a.id}">
+        <button type="button" class="cal-chip is-${a.status}" data-appt-id="${a.id}">
           <span class="cal-chip-time">${escapeHtml(a.timeLabel)}</span>
           <span class="cal-chip-title">${escapeHtml(a.title)}</span>
         </button>
@@ -160,7 +187,7 @@
         const width = 100 / a.totalCols;
         const left = a.col * width;
         return `
-          <button type="button" class="cal-block" data-appt-id="${a.id}" style="top:${top}px;height:${height}px;left:${left}%;width:calc(${width}% - 4px)">
+          <button type="button" class="cal-block is-${a.status}" data-appt-id="${a.id}" style="top:${top}px;height:${height}px;left:${left}%;width:calc(${width}% - 4px)">
             <span class="cal-block-time">${escapeHtml(a.timeLabel)}</span>
             <span class="cal-block-title">${escapeHtml(a.title)}</span>
             ${a.contactName ? `<span class="cal-block-contact">${escapeHtml(a.contactName)}</span>` : ''}
@@ -253,9 +280,11 @@
 
     const menu = document.createElement('div');
     menu.className = 'cal-popover';
+    const appt = findAppt(appointmentId);
+    const isConfirmed = !appt || appt.status === 'confirmed';
     menu.innerHTML = `
       <button type="button" data-action="view">Ver detalles</button>
-      <button type="button" class="danger" data-action="cancel">Cancelar cita</button>
+      ${isConfirmed ? '<button type="button" class="danger" data-action="cancel">Cancelar cita</button>' : ''}
     `;
     document.body.appendChild(menu);
 
@@ -272,7 +301,7 @@
       closeAppointmentMenu();
       openDetailModal(appointmentId);
     });
-    menu.querySelector('[data-action="cancel"]').addEventListener('click', () => {
+    menu.querySelector('[data-action="cancel"]')?.addEventListener('click', () => {
       closeAppointmentMenu();
       quickCancel(appointmentId);
     });
@@ -281,14 +310,28 @@
     setTimeout(() => document.addEventListener('click', onDocClickCloseMenu), 0);
   }
 
-  async function quickCancel(id) {
-    if (!confirm('¿Cancelar esta cita?')) return;
+  function findAppt(id) {
+    if (!payload) return null;
+    for (const day of payload.days) {
+      const found = day.appointments.find((a) => String(a.id) === String(id));
+      if (found) return found;
+    }
+    return null;
+  }
+
+  async function cancelAppointment(id) {
+    if (!confirm('¿Cancelar esta cita? Se le avisará al cliente por WhatsApp.')) return false;
     const res = await fetch(`/api/appointments/${id}/cancel`, { method: 'POST' });
     if (!res.ok) {
       alert('No se pudo cancelar la cita');
-      return;
+      return false;
     }
     if (payload) load(state.view, state.date);
+    return true;
+  }
+
+  async function quickCancel(id) {
+    await cancelAppointment(id);
   }
 
   function showModal(modal) {
@@ -350,21 +393,92 @@
       `).join('')}
       ${itemsHtml}
     `;
+    currentAppt = appt;
+    const isConfirmed = appt.status === 'confirmed';
+    const hasStarted = start <= new Date();
     apptModalChatLink.href = `/chats/${appt.contact_id}`;
-    apptModalCancelBtn.hidden = appt.status !== 'confirmed';
-    apptModalCancelBtn.dataset.apptId = appt.id;
+    apptModalChatLink.hidden = String(appt.jid || '').startsWith('manual:');
+    apptModalCancelBtn.hidden = !isConfirmed;
+    apptModalRescheduleBtn.hidden = !isConfirmed;
+    apptModalCompletedBtn.hidden = appt.status === 'cancelled' || appt.status === 'completed' || !hasStarted;
+    apptModalNoShowBtn.hidden = appt.status === 'cancelled' || appt.status === 'no_show' || !hasStarted;
+    rescheduleForm.hidden = true;
+    apptModalFooter.hidden = false;
   }
 
   apptModalCancelBtn.addEventListener('click', async () => {
-    const id = apptModalCancelBtn.dataset.apptId;
-    if (!confirm('¿Cancelar esta cita?')) return;
-    const res = await fetch(`/api/appointments/${id}/cancel`, { method: 'POST' });
+    if (await cancelAppointment(currentAppt.id)) closeModal(apptModal);
+  });
+
+  async function setAppointmentStatus(status) {
+    const res = await fetch(`/api/appointments/${currentAppt.id}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
     if (!res.ok) {
-      alert('No se pudo cancelar la cita');
+      const err = await res.json().catch(() => ({}));
+      alert(err.error || 'No se pudo actualizar la cita');
       return;
     }
     closeModal(apptModal);
     if (payload) load(state.view, state.date);
+  }
+
+  apptModalCompletedBtn.addEventListener('click', () => setAppointmentStatus('completed'));
+  apptModalNoShowBtn.addEventListener('click', () => setAppointmentStatus('no_show'));
+
+  function localDateParts(isoDate) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: window.BUSINESS_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(isoDate)).reduce((acc, p) => ({ ...acc, [p.type]: p.value }), {});
+    return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+  }
+
+  apptModalRescheduleBtn.addEventListener('click', async () => {
+    const { date, time } = localDateParts(currentAppt.scheduled_at);
+    rescheduleDate.value = date;
+    rescheduleTime.value = time;
+    rescheduleError.hidden = true;
+
+    const res = await fetch('/api/workers');
+    const workers = res.ok ? await res.json() : [];
+    rescheduleWorker.innerHTML = '<option value="">Sin asignar</option>' + workers
+      .filter((w) => w.active || w.id === currentAppt.worker_id)
+      .map((w) => `<option value="${w.id}" ${w.id === currentAppt.worker_id ? 'selected' : ''}>${escapeHtml(w.name)}</option>`)
+      .join('');
+
+    rescheduleForm.hidden = false;
+    apptModalFooter.hidden = true;
+    rescheduleDate.focus();
+  });
+
+  rescheduleCancel.addEventListener('click', () => {
+    rescheduleForm.hidden = true;
+    apptModalFooter.hidden = false;
+  });
+
+  rescheduleForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    rescheduleError.hidden = true;
+    const button = rescheduleForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const { ok, data } = await postAppointment(`/api/appointments/${currentAppt.id}/reschedule`, {
+        scheduledAt: `${rescheduleDate.value}T${rescheduleTime.value}:00`,
+        workerId: rescheduleWorker.value ? Number(rescheduleWorker.value) : null,
+      });
+      if (!ok) {
+        rescheduleError.textContent = data.error || 'No se pudo reagendar la cita.';
+        rescheduleError.hidden = false;
+        return;
+      }
+      closeModal(apptModal);
+      if (payload) load(state.view, state.date);
+      notifiedNote(data);
+    } finally {
+      button.disabled = false;
+    }
   });
 
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
@@ -458,28 +572,24 @@
     const submitBtn = newApptForm.querySelector('[type="submit"]');
     submitBtn.disabled = true;
     try {
-      const res = await fetch('/api/appointments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contactId: matchedContactId,
-          contactName: matchedContactId ? undefined : name,
-          workerId: newApptWorker.value ? Number(newApptWorker.value) : null,
-          title: newApptTitle.value.trim(),
-          scheduledAt,
-          durationMinutes: Number(newApptDuration.value) || 30,
-          notes: newApptNotes.value.trim(),
-          itemIds,
-        }),
+      const { ok, data } = await postAppointment('/api/appointments', {
+        contactId: matchedContactId,
+        contactName: matchedContactId ? undefined : name,
+        workerId: newApptWorker.value ? Number(newApptWorker.value) : null,
+        title: newApptTitle.value.trim(),
+        scheduledAt,
+        durationMinutes: Number(newApptDuration.value) || 30,
+        notes: newApptNotes.value.trim(),
+        itemIds,
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        newApptError.textContent = err.error || 'No se pudo agendar la cita.';
+      if (!ok) {
+        newApptError.textContent = data.error || 'No se pudo agendar la cita.';
         newApptError.hidden = false;
         return;
       }
       closeModal(newApptModal);
       if (payload) load(state.view, state.date);
+      if (matchedContactId) notifiedNote(data);
     } finally {
       submitBtn.disabled = false;
     }

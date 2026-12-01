@@ -52,12 +52,14 @@ async function connect(onMessages) {
       const loggedOut = statusCode === DisconnectReason.loggedOut;
 
       if (loggedOut) {
-        console.log('[whatsapp] Sesion cerrada desde el telefono. Borra la carpeta auth/ y vuelve a escanear el QR.');
+        console.log('[whatsapp] Sesion cerrada desde el telefono. Se borro la sesion guardada; generando un QR nuevo...');
         try {
           fs.rmSync(config.authDir, { recursive: true, force: true });
         } catch (err) {
-          console.error('[whatsapp] No se pudo limpiar auth/:', err.message);
+          console.error(`[whatsapp] No se pudo borrar la carpeta de sesion (${config.authDir}):`, err.message);
+          return;
         }
+        setTimeout(() => connect(onMessages), 1000);
         return;
       }
 
@@ -67,10 +69,10 @@ async function connect(onMessages) {
   });
 
   sock.ev.on('messages.upsert', async (upsert) => {
-    if (upsert.type !== 'notify') return;
+    if (upsert.type !== 'notify' && upsert.type !== 'append') return;
     for (const msg of upsert.messages) {
       try {
-        await onMessages(sock, msg);
+        await onMessages(sock, msg, upsert.type);
       } catch (err) {
         console.error('[whatsapp] Error procesando mensaje:', err);
       }

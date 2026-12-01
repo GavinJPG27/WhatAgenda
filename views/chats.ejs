@@ -14,40 +14,10 @@
 
   <main class="container">
     <h1>Chats</h1>
-
-    <% if (contacts.length === 0) { %>
-      <p class="empty">Todavia no hay conversaciones. Mandale un mensaje al numero de WhatsApp del bot para empezar.</p>
-    <% } else { %>
-      <ul class="chat-list">
-        <% contacts.forEach(function(c) { %>
-          <% var label = c.display_name || c.phone_number || c.jid || '?';
-             var initials = label.trim().replace(/^\+/, '').split(/\s+/).slice(0, 2).map(function(w) { return w[0]; }).join('').toUpperCase();
-             var sum = 0; for (var i = 0; i < label.length; i++) { sum += label.charCodeAt(i); }
-             var avatarClass = 'avatar-' + (sum % 6); %>
-          <li>
-            <a href="/chats/<%= c.id %>" class="chat-row">
-              <div class="chat-row-main">
-                <span class="avatar <%= avatarClass %>"><%= initials %></span>
-                <div class="chat-row-text">
-                  <span class="chat-name"><%= c.display_name || c.phone_number || c.jid %></span>
-                  <span class="chat-phone"><%= c.phone_number || '' %></span>
-                </div>
-              </div>
-              <div class="chat-row-meta">
-                <span class="badge <%= c.ai_enabled ? 'badge-ai' : 'badge-human' %>">
-                  <%= c.ai_enabled ? 'IA activa' : 'IA pausada' %>
-                </span>
-                <% if (c.last_message_at) { %>
-                  <span class="chat-time"><%= new Date(c.last_message_at).toLocaleString('es-MX') %></span>
-                <% } %>
-              </div>
-            </a>
-          </li>
-        <% }); %>
-      </ul>
-    <% } %>
+    <div id="chat-list-root"></div>
   </main>
 
+  <script>window.__CONTACTS__ = <%- JSON.stringify(contacts).replace(/</g, '\\u003c') %>;</script>
   <script src="/js/chats.js"></script>
 </body>
 </html>

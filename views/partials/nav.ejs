@@ -1,12 +1,22 @@
+<% var isAdmin = user && user.role === 'admin';
+   function navClass(prefix) { return currentPath && currentPath.startsWith(prefix) ? 'active' : ''; } %>
 <header class="topnav">
   <a class="brand-row" href="/chats">
     <%- include('brand-mark', { size: 30 }) %>
     <span class="brand">WhatAgenda</span>
   </a>
   <nav>
-    <a href="/chats" class="<%= currentPath && currentPath.startsWith('/chats') ? 'active' : '' %>">Chats</a>
-    <a href="/calendar" class="<%= currentPath && currentPath.startsWith('/calendar') ? 'active' : '' %>">Calendario</a>
-    <a href="/workers" class="<%= currentPath && currentPath.startsWith('/workers') ? 'active' : '' %>">Trabajadores</a>
-    <a href="/catalog" class="<%= currentPath && currentPath.startsWith('/catalog') ? 'active' : '' %>">Productos y servicios</a>
+    <a href="/chats" class="<%= navClass('/chats') %>">Chats<% if (alertCount > 0) { %> <span class="nav-alert" id="nav-alert-count"><%= alertCount %></span><% } %></a>
+    <a href="/calendar" class="<%= navClass('/calendar') %>">Calendario</a>
+    <% if (isAdmin) { %>
+      <a href="/workers" class="<%= navClass('/workers') %>">Trabajadores</a>
+      <a href="/catalog" class="<%= navClass('/catalog') %>">Productos y servicios</a>
+      <a href="/schedule" class="<%= navClass('/schedule') %>">Horarios</a>
+      <a href="/users" class="<%= navClass('/users') %>">Usuarios</a>
+    <% } %>
   </nav>
+  <form method="post" action="/logout" class="topnav-user">
+    <span class="topnav-user-name"><%= user.name %><small><%= isAdmin ? 'Administrador' : 'Operador' %></small></span>
+    <button type="submit" class="cal-btn">Salir</button>
+  </form>
 </header>

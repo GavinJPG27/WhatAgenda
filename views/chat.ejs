@@ -16,19 +16,15 @@
     <div class="chat-header">
       <a href="/chats" class="back-link">&larr; Chats</a>
       <h1><%= contact.display_name || contact.phone_number || contact.jid %></h1>
-      <button id="toggle-ai-btn" class="badge <%= contact.ai_enabled ? 'badge-ai' : 'badge-human' %>">
-        <%= contact.ai_enabled ? 'IA activa (clic para pausar)' : 'IA pausada (clic para reactivar)' %>
-      </button>
+      <button id="toggle-ai-btn" class="badge"></button>
     </div>
 
-    <ul id="message-list" class="message-list">
-      <% messages.forEach(function(m) { %>
-        <li class="message message-<%= m.direction %> sender-<%= m.sender %>">
-          <div class="message-body"><%= m.body %></div>
-          <div class="message-meta"><%= m.sender %> · <%= new Date(m.created_at).toLocaleString('es-MX') %></div>
-        </li>
-      <% }); %>
-    </ul>
+    <div id="attention-banner" class="attention-banner" hidden>
+      <span>⚠ Este chat requiere atención: el bot no pudo responder o el cliente mandó algo que la IA no puede ver.</span>
+      <button type="button" id="resolve-alert-btn" class="cal-btn">Marcar como atendido</button>
+    </div>
+
+    <ul id="message-list" class="message-list"></ul>
 
     <form id="send-form" class="send-form">
       <input type="text" id="send-text" name="text" placeholder="Escribe un mensaje manual..." autocomplete="off" required>
@@ -36,6 +32,10 @@
     </form>
   </main>
 
+  <script>
+    window.__CONTACT__ = <%- JSON.stringify(contact).replace(/</g, '\\u003c') %>;
+    window.__MESSAGES__ = <%- JSON.stringify(messages.map(function (m) { return { direction: m.direction, sender: m.sender, body: m.body, message_type: m.message_type, created_at: m.created_at }; })).replace(/</g, '\\u003c') %>;
+  </script>
   <script src="/js/chat.js"></script>
 </body>
 </html>

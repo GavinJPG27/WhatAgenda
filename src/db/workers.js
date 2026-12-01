@@ -23,6 +23,14 @@ async function createWorker(name) {
   return result.rows[0];
 }
 
+async function updateWorker(id, { name, schedule }) {
+  const result = await pool.query(
+    'UPDATE workers SET name = $1, schedule = $2, updated_at = now() WHERE id = $3 RETURNING *',
+    [name, schedule ? JSON.stringify(schedule) : null, id]
+  );
+  return result.rows[0] || null;
+}
+
 async function setActive(id, active) {
   const result = await pool.query(
     'UPDATE workers SET active = $1, updated_at = now() WHERE id = $2 RETURNING *',
@@ -36,5 +44,6 @@ module.exports = {
   listActiveWorkers,
   getWorker,
   createWorker,
+  updateWorker,
   setActive,
 };

@@ -1,5 +1,6 @@
 const { DateTime } = require('luxon');
 const config = require('../config');
+const { describeWeek } = require('../appointments/availability');
 
 function formatDate(date) {
   return new Date(date).toLocaleString('es-MX', { timeZone: config.businessTz, dateStyle: 'full', timeStyle: 'short' });
@@ -20,13 +21,19 @@ function buildWorkersBlock(activeWorkers) {
   if (!activeWorkers || activeWorkers.length === 0) {
     return 'No hay trabajadores registrados: crea la cita sin worker_id.';
   }
+  const scheduleOf = (w) => (w.schedule ? ` (su horario: ${describeWeek(w.schedule)})` : '');
   if (activeWorkers.length === 1) {
-    return `Solo hay un trabajador disponible, usalo directamente sin preguntar: id ${activeWorkers[0].id} (${activeWorkers[0].name}).`;
+    return `Solo hay un trabajador disponible, usalo directamente sin preguntar: id ${activeWorkers[0].id} (${activeWorkers[0].name})${scheduleOf(activeWorkers[0])}.`;
   }
   return [
     'Trabajadores disponibles para agendar (pregunta al contacto con cual prefiere antes de crear la cita, y usa el id exacto en worker_id):',
-    ...activeWorkers.map((w) => `- id ${w.id}: ${w.name}`),
+    ...activeWorkers.map((w) => `- id ${w.id}: ${w.name}${scheduleOf(w)}`),
   ].join('\n');
+}
+
+function buildBusinessHoursBlock(businessHours) {
+  if (!businessHours) return '';
+  return `Horario de atencion del negocio: ${describeWeek(businessHours)}. Solo agenda dentro de este horario (y dentro del horario del trabajador si tiene uno propio); si piden otra hora, ofrece una dentro del horario.`;
 }
 
 function buildCatalogBlock(activeCatalog) {
@@ -45,7 +52,7 @@ function buildCatalogBlock(activeCatalog) {
   ].join('\n');
 }
 
-function buildSystemPrompt(upcomingAppointments, activeWorkers = [], activeCatalog = []) {
+function buildSystemPrompt(upcomingAppointments, activeWorkers = [], activeCatalog = [], businessHours = null) {
   const now = formatDate(new Date());
 
   const appointmentsBlock = upcomingAppointments.length === 0
@@ -64,9 +71,11 @@ function buildSystemPrompt(upcomingAppointments, activeWorkers = [], activeCatal
     'Cuando generes scheduled_at o new_scheduled_at, escribe SIEMPRE la hora local del negocio SIN offset ni sufijo de zona horaria (nunca agregues Z ni +/-HH:mm), formato YYYY-MM-DDTHH:mm:ss.',
     'IMPORTANTE: para saber a que fecha corresponde un dia de la semana (ej. "jueves", "el lunes que viene"), NO calcules tu mismo la fecha. Busca el nombre del dia en esta tabla y usa exactamente la fecha que aparece junto a el:',
     buildUpcomingDaysTable(),
+    buildBusinessHoursBlock(businessHours),
     buildWorkersBlock(activeWorkers),
     buildCatalogBlock(activeCatalog),
     appointmentsBlock,
+    'Si un mensaje del contacto dice [Imagen], [Ubicación], [Video] u otro texto entre corchetes, es un archivo que no puedes ver; no inventes su contenido.',
     'Siempre debes responder llamando exactamente una herramienta.',
   ].join('\n');
 }
@@ -76,8 +85,8 @@ function toGroqRole(sender) {
   return 'assistant';
 }
 
-function buildMessages(history, upcomingAppointments, activeWorkers, activeCatalog) {
-  const messages = [{ role: 'system', content: buildSystemPrompt(upcomingAppointments, activeWorkers, activeCatalog) }];
+function buildMessages(history, upcomingAppointments, activeWorkers, activeCatalog, businessHours) {
+  const messages = [{ role: 'system', content: buildSystemPrompt(upcomingAppointments, activeWorkers, activeCatalog, businessHours) }];
   for (const msg of history) {
     if (!msg.body) continue;
     messages.push({ role: toGroqRole(msg.sender), content: msg.body });
