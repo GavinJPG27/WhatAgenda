@@ -86,7 +86,24 @@ const ASK_CLARIFICATION = {
   },
 };
 
-const ALL_TOOLS = [REPLY_TEXT, CREATE_APPOINTMENT, RESCHEDULE_APPOINTMENT, CANCEL_APPOINTMENT, ASK_CLARIFICATION];
+const CONFIRM_ATTENDANCE = {
+  type: 'function',
+  function: {
+    name: 'confirm_attendance',
+    description: 'Registra la respuesta del contacto a la pregunta de confirmacion de asistencia de una cita marcada como pendiente de confirmar. Si dice que no asistira, la cita se cancela.',
+    parameters: {
+      type: 'object',
+      properties: {
+        appointment_id: { type: 'integer', description: 'ID de la cita pendiente de confirmar, tomado de la lista de citas proximas' },
+        attending: { type: 'boolean', description: 'true si confirma que asistira, false si dice que no podra ir' },
+        reply_message: { type: 'string', description: 'Mensaje para el contacto' },
+      },
+      required: ['appointment_id', 'attending', 'reply_message'],
+    },
+  },
+};
+
+const ALL_TOOLS = [REPLY_TEXT, CREATE_APPOINTMENT, RESCHEDULE_APPOINTMENT, CANCEL_APPOINTMENT, CONFIRM_ATTENDANCE, ASK_CLARIFICATION];
 
 module.exports = {
   REPLY_TEXT,

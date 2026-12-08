@@ -47,6 +47,54 @@ async function listDueReminders(minutes) {
   return result.rows;
 }
 
+// citas que empiezan dentro de las proximas N horas y aun no piden confirmacion de asistencia
+async function listDueConfirmations(hours) {
+  const result = await pool.query(
+    `SELECT a.*, c.jid, c.display_name, c.phone_number, w.name AS worker_name
+     FROM appointments a
+     JOIN contacts c ON c.id = a.contact_id
+     LEFT JOIN workers w ON w.id = a.worker_id
+     WHERE a.status = 'confirmed'
+       AND a.confirmation_requested_at IS NULL
+       AND a.client_confirmed_at IS NULL
+       AND a.scheduled_at > now() + interval '1 hour'
+       AND a.scheduled_at <= now() + ($1 || ' hours')::interval
+       AND a.updated_at < a.scheduled_at - ($1 || ' hours')::interval
+       AND c.jid NOT LIKE 'manual:%'`,
+    [hours]
+  );
+  return result.rows;
+}
+
+async function markConfirmationRequested(id) {
+  const result = await pool.query(
+    'UPDATE appointments SET confirmation_requested_at = now() WHERE id = $1 AND confirmation_requested_at IS NULL RETURNING id',
+    [id]
+  );
+  return result.rowCount > 0;
+}
+
+// cita proxima del contacto que espera su respuesta de confirmacion
+async function getPendingConfirmation(contactId) {
+  const result = await pool.query(
+    `SELECT * FROM appointments
+     WHERE contact_id = $1 AND status = 'confirmed'
+       AND confirmation_requested_at IS NOT NULL AND client_confirmed_at IS NULL
+       AND scheduled_at > now()
+     ORDER BY scheduled_at ASC LIMIT 1`,
+    [contactId]
+  );
+  return result.rows[0] || null;
+}
+
+async function setClientConfirmed(id) {
+  const result = await pool.query(
+    'UPDATE appointments SET client_confirmed_at = now() WHERE id = $1 RETURNING *',
+    [id]
+  );
+  return result.rows[0] || null;
+}
+
 async function markReminderSent(id) {
   const result = await pool.query(
     'UPDATE appointments SET reminder_sent_at = now() WHERE id = $1 AND reminder_sent_at IS NULL RETURNING id',
@@ -153,6 +201,10 @@ module.exports = {
   setStatus,
   listDueReminders,
   markReminderSent,
+  listDueConfirmations,
+  markConfirmationRequested,
+  getPendingConfirmation,
+  setClientConfirmed,
   cancelAppointment,
   getAppointment,
   getAppointmentWithDetails,

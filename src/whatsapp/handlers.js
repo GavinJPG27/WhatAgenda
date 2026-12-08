@@ -1,12 +1,17 @@
-const { downloadMediaMessage } = require('@whiskeysockets/baileys');
+const { downloadMediaMessage, jidNormalizedUser } = require('@whiskeysockets/baileys');
 const pino = require('pino');
+const { DateTime } = require('luxon');
+const config = require('../config');
 const contacts = require('../db/contacts');
 const messages = require('../db/messages');
+const appointmentsDb = require('../db/appointments');
+const loyalty = require('../appointments/loyalty');
 const sender = require('./sender');
 const { getSock } = require('./state');
 const orchestrator = require('../ai/orchestrator');
 const groq = require('../ai/groq');
 const hub = require('../realtime/hub');
+const push = require('../push');
 
 const REPLY_DELAY_MS = 5000;
 const PHONE_PAUSE_MINUTES = 120;
@@ -21,8 +26,58 @@ const MEDIA_LABELS = {
   contact: '[Contacto]',
 };
 
+const YES_RE = /^(si+|sip|si confirmo|confirmo|confirmado|confirmada|claro|claro que si|ok|okay|va|de acuerdo|ahi estare|alli estare|si ahi estare)$/;
+const NO_RE = /^(no|nop|no puedo|no podre|no voy|no ire|cancelar|cancela|cancelala|cancelarla)$/;
+
 const logger = pino({ level: 'silent' });
 const pendingReplies = new Map();
+
+// saca el identificador principal, el alterno (@lid <-> numero) y el telefono real
+function identityOf(key) {
+  const jid = key.remoteJid;
+  if (jid.endsWith('@lid')) {
+    const pnJid = key.senderPn ? jidNormalizedUser(key.senderPn) : null;
+    return { jid, altJid: pnJid, phoneNumber: pnJid ? pnJid.split('@')[0] : null };
+  }
+  const lidJid = key.senderLid ? jidNormalizedUser(key.senderLid) : null;
+  return { jid, altJid: lidJid, phoneNumber: jid.split('@')[0] };
+}
+
+function normalizeReply(text) {
+  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function whenLabel(scheduledAt) {
+  return DateTime.fromJSDate(new Date(scheduledAt)).setZone(config.businessTz)
+    .setLocale('es-MX').toFormat("cccc d 'a las' h:mm a");
+}
+
+// responde SI/NO a la confirmacion de asistencia sin pasar por la IA; true si lo atendio
+async function handleConfirmationReply(contact, text) {
+  const answer = normalizeReply(text);
+  const isYes = YES_RE.test(answer);
+  if (!isYes && !NO_RE.test(answer)) return false;
+
+  const appointment = await appointmentsDb.getPendingConfirmation(contact.id);
+  if (!appointment) return false;
+  const sock = getSock();
+  if (!sock) return false;
+
+  if (isYes) {
+    const confirmed = await appointmentsDb.setClientConfirmed(appointment.id);
+    hub.emit('appointment', { action: 'client_confirmed', appointment: confirmed, contact });
+    await sender.sendText(sock, contact, `¡Gracias por confirmar! Te esperamos el ${whenLabel(appointment.scheduled_at)}. 😊`, 'ai');
+  } else {
+    const cancelled = await appointmentsDb.cancelAppointment(appointment.id);
+    await loyalty.onAppointmentReleased(appointment.id);
+    hub.emit('appointment', { action: 'cancelled', appointment: cancelled, contact });
+    push.notifyAll({ title: '❌ Cita cancelada por el cliente', body: `${contactLabel(contact)} · ${whenLabel(appointment.scheduled_at)}`, url: '/calendar' });
+    await sender.sendText(sock, contact, `Listo, cancelamos tu cita del ${whenLabel(appointment.scheduled_at)}. Si quieres agendar en otro horario, dime qué día te acomoda.`, 'ai');
+  }
+  console.log(`[whatsapp] ${contact.display_name || contact.phone_number} ${isYes ? 'confirmó' : 'canceló'} la cita ${appointment.id}`);
+  return true;
+}
 
 function isIgnoredJid(jid) {
   return jid.endsWith('@g.us') || jid === 'status@broadcast' || jid.endsWith('@newsletter');
@@ -71,10 +126,23 @@ async function flagAttention(contactId, { sendFallback = false } = {}) {
   const contact = await contacts.setNeedsAttention(contactId, true);
   hub.emit('contact', { contact });
 
+  if (!before.needs_attention) {
+    push.notifyAll({
+      title: `⚠ ${contactLabel(contact)} necesita atención`,
+      body: 'El bot no pudo responder o el cliente mandó algo que la IA no puede ver.',
+      url: `/chats/${contact.id}`,
+      tag: `attention-${contact.id}`,
+    });
+  }
+
   const sock = getSock();
   if (sendFallback && !before.needs_attention && sock) {
     await sender.sendText(sock, contact, FALLBACK_REPLY, 'ai');
   }
+}
+
+function contactLabel(contact) {
+  return contact.display_name || contact.phone_number || 'Un cliente';
 }
 
 function cancelPendingReply(contactId) {
@@ -144,8 +212,8 @@ async function handleOwnMessage(msg, content) {
   const sentAt = Number(msg.messageTimestamp) || 0;
   if (Date.now() / 1000 - sentAt > OWN_MESSAGE_MAX_AGE_S) return;
 
-  const jid = msg.key.remoteJid;
-  const contact = await contacts.findOrCreateContact(jid, { phoneNumber: jid.split('@')[0] });
+  const { jid, altJid, phoneNumber } = identityOf(msg.key);
+  const contact = await contacts.findOrCreateContact(jid, { altJid, phoneNumber });
   const body = content.type === 'text' ? content.text : (content.type === 'audio' ? '[Audio]' : mediaBody(content));
   const saved = await messages.insertMessage({
     contactId: contact.id,
@@ -173,8 +241,10 @@ async function handleIncomingMessage(sock, msg, upsertType = 'notify') {
   if (msg.key.fromMe) return handleOwnMessage(msg, content);
   if (upsertType !== 'notify') return;
 
-  const contact = await contacts.findOrCreateContact(jid, {
-    phoneNumber: jid.split('@')[0],
+  const identity = identityOf(msg.key);
+  const contact = await contacts.findOrCreateContact(identity.jid, {
+    altJid: identity.altJid,
+    phoneNumber: identity.phoneNumber,
     displayName: msg.pushName || null,
   });
   await contacts.touchLastMessageAt(contact.id);
@@ -210,11 +280,22 @@ async function handleIncomingMessage(sock, msg, upsertType = 'notify') {
   hub.emit('message', { message: savedMessage, contact });
   console.log(`[whatsapp] Mensaje (${content.type}) de ${contact.display_name || contact.phone_number}: ${body}`);
 
-  if (replyable) {
+  if (replyable && contact.ai_active && (await handleConfirmationReply(contact, body))) {
+    cancelPendingReply(contact.id);
+  } else if (replyable) {
     scheduleReply(contact.id);
   } else if (contact.ai_active) {
     await flagAttention(contact.id, { sendFallback: transcriptionFailed });
   }
 }
 
-module.exports = { handleIncomingMessage };
+// corrige contactos @lid guardados antes: pone su numero real y une duplicados
+async function repairLidContacts() {
+  for (const row of await contacts.listLidContactsWithKnownPhone()) {
+    const pnJid = jidNormalizedUser(row.sender_pn);
+    await contacts.findOrCreateContact(row.jid, { altJid: pnJid, phoneNumber: pnJid.split('@')[0] });
+  }
+  await contacts.clearFakeLidPhones();
+}
+
+module.exports = { handleIncomingMessage, repairLidContacts, identityOf, normalizeReply, YES_RE, NO_RE };

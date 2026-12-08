@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include('partials/head') %>
   <title>Horarios - WhatAgenda</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +15,7 @@
 
   <main class="container">
     <h1>Horario de atención</h1>
-    <p class="section-hint">El bot solo agenda dentro de este horario. Si un trabajador tiene un horario distinto, configúralo en Trabajadores.</p>
+    <p class="section-hint">El bot solo agenda dentro de estos horarios. Puedes poner varios rangos por día, por ejemplo 10:00 a 13:00 y 15:00 a 19:00. Si un trabajador tiene un horario distinto, configúralo en Trabajadores.</p>
 
     <form id="schedule-form" class="panel-card">
       <div id="business-week" class="week-editor"></div>
@@ -23,9 +24,25 @@
         <button type="submit" class="cal-btn cal-btn-primary">Guardar horario</button>
       </div>
     </form>
+
+    <h2 class="section-title">Días festivos</h2>
+    <p class="section-hint">En estos días el negocio no abre: el bot no agenda y el panel te avisa si intentas hacerlo.</p>
+
+    <div class="panel-card">
+      <form id="holiday-form" class="holiday-form">
+        <input type="date" id="holiday-date" required>
+        <input type="text" id="holiday-name" placeholder="Nombre (ej. Navidad)" maxlength="80" autocomplete="off">
+        <button type="submit" class="cal-btn cal-btn-primary">Agregar</button>
+      </form>
+      <ul id="holiday-list" class="holiday-list"></ul>
+      <p id="holiday-status" class="form-status" hidden></p>
+    </div>
   </main>
 
-  <script>window.__BUSINESS_HOURS__ = <%- JSON.stringify(businessHours) %>;</script>
+  <script>
+    window.__BUSINESS_HOURS__ = <%- JSON.stringify(businessHours) %>;
+    window.__HOLIDAYS__ = <%- JSON.stringify(holidays).replace(/</g, '\\u003c') %>;
+  </script>
   <script src="/js/week.js"></script>
   <script src="/js/schedule.js"></script>
 </body>

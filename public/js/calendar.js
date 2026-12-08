@@ -42,7 +42,8 @@
   const WEEKDAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   const STATUS_LABELS = { confirmed: 'Confirmada', cancelled: 'Cancelada', completed: 'Completada', no_show: 'No se presentó' };
 
-  let state = { view: 'month', date: null, byWorker: false };
+  // en pantallas angostas arranca en vista de dia
+  let state = { view: window.matchMedia('(max-width: 760px)').matches ? 'day' : 'month', date: null, byWorker: false };
   let payload = null;
   let activePopover = null;
   let contactLookup = new Map();
@@ -124,7 +125,7 @@
       const overflow = day.appointments.length - visible.length;
       const chips = visible.map((a) => `
         <button type="button" class="cal-chip is-${a.status}" data-appt-id="${a.id}">
-          <span class="cal-chip-time">${escapeHtml(a.timeLabel)}</span>
+          <span class="cal-chip-time">${a.clientConfirmed ? '✓ ' : ''}${escapeHtml(a.timeLabel)}</span>
           <span class="cal-chip-title">${escapeHtml(a.title)}</span>
         </button>
       `).join('');
@@ -188,7 +189,7 @@
         const left = a.col * width;
         return `
           <button type="button" class="cal-block is-${a.status}" data-appt-id="${a.id}" style="top:${top}px;height:${height}px;left:${left}%;width:calc(${width}% - 4px)">
-            <span class="cal-block-time">${escapeHtml(a.timeLabel)}</span>
+            <span class="cal-block-time">${a.clientConfirmed ? '✓ ' : ''}${escapeHtml(a.timeLabel)}</span>
             <span class="cal-block-title">${escapeHtml(a.title)}</span>
             ${a.contactName ? `<span class="cal-block-contact">${escapeHtml(a.contactName)}</span>` : ''}
           </button>
@@ -364,8 +365,18 @@
       ['Duración', `${appt.duration_minutes} min`],
       ['Notas', appt.notes || '—'],
     ];
+    if (appt.status === 'confirmed') {
+      let attendance = 'Sin solicitar todavía';
+      if (appt.client_confirmed_at) attendance = '✓ Confirmada por el cliente';
+      else if (appt.confirmation_requested_at) attendance = 'Se le pidió confirmar; sin respuesta';
+      fields.push(['Asistencia', attendance]);
+    }
+    const rewards = appt.rewards || [];
+    const discountPercent = rewards.reduce((max, r) => Math.max(max, r.percent), 0);
+    rewards.forEach((r) => fields.push(['Premio', `🎁 ${r.label}${r.used ? ' (usado)' : ''}`]));
     const items = appt.items || [];
-    const itemsTotal = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+    const itemsSubtotal = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+    const itemsTotal = itemsSubtotal * (1 - discountPercent / 100);
     const itemsHtml = items.length > 0 ? `
       <div class="detail-field">
         <span class="detail-field-label">Productos y servicios</span>
@@ -376,6 +387,11 @@
               <span class="detail-item-price">$${(Number(item.price) * item.quantity).toFixed(2)}</span>
             </div>
           `).join('')}
+          ${discountPercent > 0 ? `
+            <div class="detail-item-row">
+              <span class="detail-item-name">Descuento (${discountPercent}%)</span>
+              <span class="detail-item-price">-$${(itemsSubtotal - itemsTotal).toFixed(2)}</span>
+            </div>` : ''}
           <div class="detail-items-total">
             <span>Total estimado</span>
             <span>$${itemsTotal.toFixed(2)}</span>
@@ -400,8 +416,8 @@
     apptModalChatLink.hidden = String(appt.jid || '').startsWith('manual:');
     apptModalCancelBtn.hidden = !isConfirmed;
     apptModalRescheduleBtn.hidden = !isConfirmed;
-    apptModalCompletedBtn.hidden = appt.status === 'cancelled' || appt.status === 'completed' || !hasStarted;
-    apptModalNoShowBtn.hidden = appt.status === 'cancelled' || appt.status === 'no_show' || !hasStarted;
+    apptModalCompletedBtn.hidden = !isConfirmed || !hasStarted;
+    apptModalNoShowBtn.hidden = !isConfirmed || !hasStarted;
     rescheduleForm.hidden = true;
     apptModalFooter.hidden = false;
   }
@@ -629,8 +645,8 @@
     if (payload) render(payload);
   });
 
-  const events = new EventSource('/api/events');
+  const events = window.appEvents;
   events.addEventListener('appointment', () => load(state.view, state.date));
 
-  load('month', null);
+  load(state.view, null);
 })();

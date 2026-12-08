@@ -7,6 +7,7 @@ const usersDb = require('../db/users');
 const config = require('../config');
 const auth = require('../auth');
 const availability = require('../appointments/availability');
+const business = require('../business');
 const { getStatus, getQr } = require('../whatsapp/state');
 const { qrToDataUrl } = require('../whatsapp/qr');
 const asyncHandler = require('../utils/asyncHandler');
@@ -20,6 +21,7 @@ router.use(asyncHandler(async (req, res, next) => {
   if (!setupDone && req.path !== '/setup') return res.redirect('/setup');
   res.locals.currentPath = req.path;
   res.locals.alertCount = req.user ? await contactsDb.countNeedsAttention() : 0;
+  res.locals.whatsappStatus = getStatus();
   next();
 }));
 
@@ -118,9 +120,22 @@ router.get('/catalog', auth.requireAdmin, asyncHandler(async (req, res) => {
 }));
 
 router.get('/schedule', auth.requireAdmin, asyncHandler(async (req, res) => {
-  const businessHours = await availability.getBusinessHours();
-  res.render('schedule', { businessHours });
+  const [businessHours, holidays] = await Promise.all([availability.getBusinessHours(), availability.getHolidays()]);
+  res.render('schedule', { businessHours, holidays });
 }));
+
+router.get('/business', auth.requireAdmin, asyncHandler(async (req, res) => {
+  const [profile, notifications] = await Promise.all([business.getProfile(), business.getNotifications()]);
+  res.render('business', { profile, notifications });
+}));
+
+router.get('/loyalty', auth.requireAdmin, asyncHandler(async (req, res) => {
+  res.render('loyalty', { loyalty: await business.getLoyalty() });
+}));
+
+router.get('/metrics', auth.requireAdmin, (req, res) => {
+  res.render('metrics');
+});
 
 router.get('/users', auth.requireAdmin, asyncHandler(async (req, res) => {
   const users = await usersDb.listUsers();

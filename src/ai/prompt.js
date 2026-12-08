@@ -52,19 +52,61 @@ function buildCatalogBlock(activeCatalog) {
   ].join('\n');
 }
 
-function buildSystemPrompt(upcomingAppointments, activeWorkers = [], activeCatalog = [], businessHours = null) {
+const PROFILE_LABELS = {
+  description: 'A que se dedica',
+  address: 'Direccion',
+  mapsUrl: 'Ubicacion en mapa',
+  phone: 'Telefono de contacto',
+  payments: 'Formas de pago',
+  policies: 'Politicas',
+  faqs: 'Preguntas frecuentes',
+};
+
+// datos del negocio que el bot puede usar para contestar
+function buildProfileBlock(profile) {
+  if (!profile) return '';
+  const lines = Object.entries(PROFILE_LABELS)
+    .filter(([key]) => profile[key])
+    .map(([key, label]) => `${label}: ${profile[key]}`);
+  const parts = [];
+  if (lines.length) {
+    parts.push('Informacion del negocio (usala para responder preguntas; si algo no esta aqui, di que lo consultaras y no lo inventes):', ...lines);
+  } else {
+    parts.push('No tienes informacion del negocio como direccion o precios fuera del catalogo; si te preguntan, di que lo consultaras y no lo inventes.');
+  }
+  if (profile.botInstructions) parts.push(`Instrucciones del negocio para ti: ${profile.botInstructions}`);
+  return parts.join('\n');
+}
+
+function buildHolidaysBlock(holidays) {
+  const today = DateTime.now().setZone(config.businessTz).toISODate();
+  const upcoming = (holidays || []).filter((h) => h.date >= today).slice(0, 10);
+  if (upcoming.length === 0) return '';
+  return `Dias festivos en que el negocio NO abre (no agendes en estas fechas): ${upcoming.map((h) => `${h.date}${h.name ? ` (${h.name})` : ''}`).join(', ')}.`;
+}
+
+function buildSystemPrompt({ upcomingAppointments = [], activeWorkers = [], activeCatalog = [], businessHours = null, holidays = [], profile = null, rewardsText = '' }) {
   const now = formatDate(new Date());
 
   const appointmentsBlock = upcomingAppointments.length === 0
     ? 'El contacto no tiene citas proximas confirmadas.'
     : [
-        'Citas proximas confirmadas del contacto (usa el id exacto para reagendar/cancelar):',
-        ...upcomingAppointments.map((a) => `- id ${a.id}: ${a.title || 'Cita'} el ${formatDate(a.scheduled_at)}${a.worker_name ? ` con ${a.worker_name}` : ''} (${a.duration_minutes} min)`),
+        'Citas proximas confirmadas del contacto (usa el id exacto para reagendar/cancelar/confirmar asistencia):',
+        ...upcomingAppointments.map((a) => {
+          const pending = a.confirmation_requested_at && !a.client_confirmed_at ? ' [PENDIENTE de que confirme asistencia: si responde que si o que no, usa confirm_attendance]' : '';
+          const confirmed = a.client_confirmed_at ? ' [asistencia confirmada]' : '';
+          return `- id ${a.id}: ${a.title || 'Cita'} el ${formatDate(a.scheduled_at)}${a.worker_name ? ` con ${a.worker_name}` : ''} (${a.duration_minutes} min)${pending}${confirmed}`;
+        }),
       ].join('\n');
 
+  const intro = profile && profile.name
+    ? `Eres el asistente de WhatsApp de "${profile.name}". Respondes en español, de forma breve y amable.`
+    : 'Eres el asistente de WhatsApp de un negocio. Respondes en español, de forma breve y amable.';
+
   return [
-    'Eres el asistente de WhatsApp de un negocio. Respondes en español, de forma breve y amable.',
+    intro,
     `Fecha y hora actual del negocio: ${now} (zona horaria ${config.businessTz}).`,
+    buildProfileBlock(profile),
     'Puedes conversar, crear citas, reagendarlas o cancelarlas usando las herramientas disponibles.',
     'Si la intencion del contacto es agendar/reagendar/cancelar pero falta informacion (fecha, hora, o cual cita), usa ask_clarification en vez de adivinar.',
     'Para reagendar o cancelar, usa unicamente los ids de la lista de citas proximas de abajo; si no encuentras la cita ahi, pregunta.',
@@ -72,12 +114,14 @@ function buildSystemPrompt(upcomingAppointments, activeWorkers = [], activeCatal
     'IMPORTANTE: para saber a que fecha corresponde un dia de la semana (ej. "jueves", "el lunes que viene"), NO calcules tu mismo la fecha. Busca el nombre del dia en esta tabla y usa exactamente la fecha que aparece junto a el:',
     buildUpcomingDaysTable(),
     buildBusinessHoursBlock(businessHours),
+    buildHolidaysBlock(holidays),
     buildWorkersBlock(activeWorkers),
     buildCatalogBlock(activeCatalog),
     appointmentsBlock,
+    rewardsText,
     'Si un mensaje del contacto dice [Imagen], [Ubicación], [Video] u otro texto entre corchetes, es un archivo que no puedes ver; no inventes su contenido.',
     'Siempre debes responder llamando exactamente una herramienta.',
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 function toGroqRole(sender) {
@@ -85,8 +129,8 @@ function toGroqRole(sender) {
   return 'assistant';
 }
 
-function buildMessages(history, upcomingAppointments, activeWorkers, activeCatalog, businessHours) {
-  const messages = [{ role: 'system', content: buildSystemPrompt(upcomingAppointments, activeWorkers, activeCatalog, businessHours) }];
+function buildMessages(history, context) {
+  const messages = [{ role: 'system', content: buildSystemPrompt(context) }];
   for (const msg of history) {
     if (!msg.body) continue;
     messages.push({ role: toGroqRole(msg.sender), content: msg.body });
@@ -94,4 +138,4 @@ function buildMessages(history, upcomingAppointments, activeWorkers, activeCatal
   return messages;
 }
 
-module.exports = { buildMessages, formatDate };
+module.exports = { buildMessages, buildSystemPrompt, formatDate };

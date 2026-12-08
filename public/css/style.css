@@ -631,3 +631,233 @@ h1, h2 { letter-spacing: -0.01em; }
 .modal-footer-wrap { flex-wrap: wrap; }
 .reschedule-form { border-top: 1px solid var(--border); }
 .reschedule-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+
+/* --- aviso de WhatsApp desconectado --- */
+.whatsapp-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.55rem 1.5rem;
+  background: #fef2f2;
+  border-bottom: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* --- menu de configuracion --- */
+.nav-menu { position: relative; }
+.nav-menu summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-weight: 500;
+  font-size: 0.92rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+}
+.nav-menu summary::-webkit-details-marker { display: none; }
+.nav-menu summary::after { content: ' ▾'; font-size: 0.75em; }
+.nav-menu summary:hover { background: var(--surface-soft); color: var(--ink); }
+.nav-menu summary.active { background: var(--brand-soft); color: var(--brand-dark); }
+.nav-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  min-width: 210px;
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+}
+.topnav .nav-menu-list a { border-radius: 8px; }
+
+/* --- formularios de configuracion --- */
+.section-title { font-size: 1.05rem; font-weight: 800; margin: 1.6rem 0 0.9rem; }
+.section-title-first { margin-top: 0; }
+.panel-card .section-title { margin: 0.8rem 0 0.2rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+.panel-card .section-title-first { border-top: none; padding-top: 0; margin-top: 0; }
+.settings-form { gap: 0.9rem; display: flex; flex-direction: column; }
+.field-hint { margin: -0.4rem 0 0; font-size: 0.8rem; color: var(--muted); }
+.notify-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.inline-number { flex-direction: row !important; align-items: center; gap: 0.5rem !important; font-weight: 500 !important; }
+.inline-number input { width: 5rem; }
+.loyalty-sentence { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.92rem; color: var(--ink); }
+.loyalty-sentence input { width: 4.5rem; }
+code { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 6px; padding: 0 0.3rem; font-size: 0.85em; }
+
+/* --- horario con varios rangos --- */
+.week-row { align-items: flex-start; padding: 0.35rem 0; border-bottom: 1px solid var(--surface-soft); }
+.week-row:last-child { border-bottom: none; }
+.week-day { padding-top: 0.4rem; }
+.week-ranges { display: flex; flex-direction: column; gap: 0.4rem; }
+.week-range { display: flex; align-items: center; gap: 0.5rem; }
+.week-range-remove { border: none; background: none; color: var(--muted); font-size: 1.15rem; cursor: pointer; line-height: 1; padding: 0 0.25rem; }
+.week-range-remove:hover { color: #dc2626; }
+.week-range-add { align-self: flex-start; border: none; background: none; color: var(--accent); font-family: inherit; font-weight: 600; font-size: 0.8rem; cursor: pointer; padding: 0.1rem 0; }
+.week-row.is-closed .week-ranges { display: none; }
+.week-row.is-closed .week-closed-label { display: inline; padding-top: 0.45rem; }
+
+/* --- dias festivos --- */
+.holiday-form { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.holiday-form input, .metrics-filters input[type="date"] {
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+.holiday-form input[type="text"] { flex: 1; min-width: 180px; }
+.holiday-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.holiday-row { display: flex; align-items: center; gap: 0.9rem; padding: 0.45rem 0; border-bottom: 1px solid var(--surface-soft); }
+.holiday-row.is-past { opacity: 0.5; }
+.holiday-date { font-weight: 600; text-transform: capitalize; min-width: 16rem; }
+.holiday-name { flex: 1; color: var(--ink-soft); }
+.holiday-empty { color: var(--muted); font-size: 0.88rem; }
+
+/* --- lealtad en el chat --- */
+.loyalty-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.65rem 0.9rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.loyalty-card-head { display: flex; align-items: center; gap: 0.8rem; }
+.loyalty-title { font-weight: 700; font-size: 0.9rem; }
+.loyalty-progress { flex: 1; font-size: 0.85rem; color: var(--ink-soft); }
+.loyalty-rewards { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.loyalty-rewards:empty { display: none; }
+.reward-chip { background: var(--brand-soft); color: var(--brand-dark); border-radius: 999px; padding: 0.2rem 0.65rem; font-size: 0.78rem; font-weight: 600; }
+.referral-form { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--ink-soft); }
+.referral-form input { flex: 1; font-family: inherit; font-size: 0.85rem; padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid var(--border); }
+.loyalty-referral { margin: 0; font-size: 0.85rem; color: var(--ink-soft); }
+
+/* --- metricas --- */
+.metrics-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.metrics-head h1 { margin: 0; }
+.metrics-filters { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.kpi-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.kpi-label { font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); }
+.kpi-value { font-size: 1.6rem; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+.kpi-note { font-size: 0.75rem; color: var(--muted); }
+
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.2rem; margin-bottom: 1rem; }
+.chart-title { font-size: 0.98rem; font-weight: 700; margin: 0; }
+.chart-subtitle { font-size: 0.8rem; color: var(--muted); margin: 0.15rem 0 0; }
+.chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.chart-grid .chart-card { margin-bottom: 0; }
+.chart-card-span { grid-column: 1 / -1; }
+.chart-empty { color: var(--muted); font-size: 0.88rem; margin: 1rem 0 0.4rem; }
+.chart-table summary { cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--accent); margin-top: 0.6rem; }
+.chart-table table { border-collapse: collapse; margin-top: 0.5rem; font-size: 0.82rem; }
+.chart-table th, .chart-table td { text-align: left; padding: 0.25rem 1.2rem 0.25rem 0; border-bottom: 1px solid var(--surface-soft); }
+.chart-table td:last-child, .chart-table th:last-child { text-align: right; }
+
+.column-chart { display: flex; gap: 0.5rem; height: 240px; margin-top: 1rem; }
+.column-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 0.7rem; color: var(--muted); text-align: right; min-width: 1.6rem; padding-bottom: 1.4rem; transform: translateY(0.4em); }
+.column-plot { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.column-grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); pointer-events: none; }
+.column-bars { position: relative; flex: 1; display: flex; align-items: flex-end; gap: 2px; }
+.column-slot { position: relative; z-index: 1; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; cursor: default; outline: none; min-width: 0; }
+.column-slot:hover .column-bar, .column-slot:focus .column-bar { background: var(--brand-dark); }
+.column-bar { position: relative; width: 100%; max-width: 24px; background: #16a34a; border-radius: 4px 4px 0 0; min-height: 0; }
+.column-peak { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 0.72rem; font-weight: 700; color: var(--ink); }
+.column-labels { display: flex; gap: 2px; height: 1.4rem; align-items: flex-end; }
+.column-labels span { flex: 1; min-width: 0; font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: visible; }
+
+.bar-list { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.9rem; }
+.bar-row { display: grid; grid-template-columns: minmax(7rem, 38%) 1fr; align-items: center; gap: 0.7rem; outline: none; border-radius: 6px; }
+.bar-row:hover .bar-fill, .bar-row:focus .bar-fill { background: var(--brand-dark); }
+.bar-name { font-size: 0.85rem; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.bar-fill { height: 18px; background: #16a34a; border-radius: 0 4px 4px 0; }
+.bar-value { font-size: 0.8rem; font-weight: 700; color: var(--ink); flex-shrink: 0; }
+
+.chart-tooltip {
+  position: fixed;
+  z-index: 200;
+  pointer-events: none;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  max-width: 260px;
+}
+
+@media (max-width: 760px) {
+  .chart-grid { grid-template-columns: 1fr; }
+}
+
+/* --- campana de notificaciones --- */
+.push-toggle { padding: 0.35rem 0.6rem; font-size: 1rem; line-height: 1; }
+.push-toggle[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand-light); }
+
+/* --- celular y app instalada --- */
+@media (max-width: 760px) {
+  body { padding-bottom: calc(4.2rem + env(safe-area-inset-bottom)); }
+  .topnav { gap: 0.6rem; padding: 0.55rem 0.9rem; padding-top: calc(0.55rem + env(safe-area-inset-top)); }
+  .topnav .brand { font-size: 1rem; }
+  .topnav-user-name { display: none; }
+  .topnav-user { gap: 0.4rem; }
+
+  /* la navegacion pasa a una barra fija abajo */
+  .topnav nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0;
+    display: flex; justify-content: space-around; gap: 0;
+    padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+  }
+  .topnav nav > a, .nav-menu summary { flex: 1; text-align: center; font-size: 0.82rem; padding: 0.55rem 0.3rem; }
+  .nav-menu { flex: 1; display: flex; }
+  .nav-menu summary { width: 100%; }
+  .nav-menu summary::after { content: none; }
+  .nav-menu-list { top: auto; bottom: calc(100% + 10px); left: auto; right: 0; }
+  .topnav .nav-menu-list a { text-align: left; font-size: 0.92rem; padding: 0.7rem 0.8rem; }
+
+  .whatsapp-banner { flex-wrap: wrap; gap: 0.5rem; padding: 0.55rem 0.9rem; text-align: center; }
+  .container { padding: 1.1rem 0.9rem; }
+  .container h1 { font-size: 1.2rem; }
+
+  /* chat a pantalla completa con la caja de texto pegada abajo */
+  .chat-header { gap: 0.6rem; margin-bottom: 0.8rem; }
+  .message { max-width: 86%; }
+  .message-list { padding: 0.7rem; }
+  .send-form {
+    position: sticky; bottom: calc(4.2rem + env(safe-area-inset-bottom)); z-index: 5;
+    background: var(--bg); padding: 0.5rem 0; margin: 0 -0.1rem;
+  }
+  .send-form input { font-size: 16px; }
+  .loyalty-card-head { flex-wrap: wrap; }
+
+  /* formularios en una columna; 16px evita el zoom automatico en iPhone */
+  .modal-form-row { flex-direction: column; }
+  .modal-form input, .modal-form select, .modal-form textarea, .holiday-form input, .referral-form input { font-size: 16px; }
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal { max-width: none; border-radius: var(--radius-lg) var(--radius-lg) 0 0; max-height: 88vh; padding-bottom: env(safe-area-inset-bottom); }
+
+  /* horario: el dia arriba y sus rangos debajo */
+  .week-row { flex-wrap: wrap; }
+  .week-ranges { width: 100%; }
+  .week-range { flex-wrap: wrap; }
+  .holiday-date { min-width: 0; flex-basis: 100%; }
+  .holiday-row { flex-wrap: wrap; gap: 0.3rem 0.9rem; }
+
+  .cal-toolbar { gap: 0.6rem; }
+  .cal-toolbar-right { flex-wrap: wrap; }
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .kpi-value { font-size: 1.3rem; }
+  .bar-row { grid-template-columns: minmax(5.5rem, 40%) 1fr; }
+  .chart-table { overflow-x: auto; }
+}
+
+/* app instalada: evita el rebote de la pagina al desplazar */
+@media (display-mode: standalone) {
+  body { overscroll-behavior-y: none; }
+}

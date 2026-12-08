@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include('partials/head') %>
+  <title>Negocio - WhatAgenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/nav') %>
+
+  <main class="container">
+    <h1>Perfil del negocio</h1>
+    <p class="section-hint">El bot usa esta información para contestar preguntas de tus clientes. Lo que no esté aquí, el bot dirá que lo consultará en lugar de inventarlo.</p>
+
+    <form id="business-form" class="panel-card modal-form settings-form">
+      <div class="modal-form-row">
+        <label>Nombre del negocio
+          <input type="text" name="name" value="<%= profile.name %>" placeholder="Ej. Barbería El Clásico" maxlength="120">
+        </label>
+        <label>Teléfono de contacto
+          <input type="text" name="phone" value="<%= profile.phone %>" placeholder="Ej. 55 1234 5678" maxlength="40">
+        </label>
+      </div>
+      <label>¿A qué se dedica?
+        <textarea name="description" rows="2" placeholder="Ej. Barbería para caballeros: cortes, barba y tratamientos."><%= profile.description %></textarea>
+      </label>
+      <div class="modal-form-row">
+        <label>Dirección
+          <input type="text" name="address" value="<%= profile.address %>" placeholder="Calle, número, colonia, ciudad">
+        </label>
+        <label>Link de Google Maps
+          <input type="url" name="mapsUrl" value="<%= profile.mapsUrl %>" placeholder="https://maps.app.goo.gl/...">
+        </label>
+      </div>
+      <label>Formas de pago
+        <input type="text" name="payments" value="<%= profile.payments %>" placeholder="Ej. Efectivo, tarjeta y transferencia">
+      </label>
+      <label>Políticas
+        <textarea name="policies" rows="3" placeholder="Ej. Tolerancia de 10 minutos. Cancelaciones con al menos 2 horas de anticipación."><%= profile.policies %></textarea>
+      </label>
+      <label>Preguntas frecuentes
+        <textarea name="faqs" rows="5" placeholder="Ej.&#10;¿Hay estacionamiento? Sí, gratuito frente al local.&#10;¿Atienden niños? Sí, a partir de 3 años."><%= profile.faqs %></textarea>
+      </label>
+      <label>Instrucciones extra para el bot
+        <textarea name="botInstructions" rows="3" placeholder="Ej. Trata de usted a los clientes. Usa pocos emojis. Recomienda el paquete corte + barba."><%= profile.botInstructions %></textarea>
+      </label>
+
+      <h2 class="section-title">Avisos automáticos</h2>
+      <div class="notify-row">
+        <label class="checkbox-label">
+          <input type="checkbox" name="confirmationEnabled" <%= notifications.confirmationEnabled ? 'checked' : '' %>>
+          Pedir confirmación de asistencia
+        </label>
+        <label class="inline-number">
+          <input type="number" name="confirmationHours" min="2" max="72" value="<%= notifications.confirmationHours %>"> horas antes
+        </label>
+      </div>
+      <p class="field-hint">El cliente responde SÍ o NO. Si responde NO, la cita se cancela sola y el horario queda libre.</p>
+      <div class="notify-row">
+        <label class="checkbox-label">
+          <input type="checkbox" name="reminderEnabled" <%= notifications.reminderEnabled ? 'checked' : '' %>>
+          Mandar recordatorio
+        </label>
+        <label class="inline-number">
+          <input type="number" name="reminderMinutes" min="10" max="240" value="<%= notifications.reminderMinutes %>"> minutos antes
+        </label>
+      </div>
+
+      <div class="panel-card-footer">
+        <span id="business-status" class="form-status" hidden></span>
+        <button type="submit" class="cal-btn cal-btn-primary">Guardar</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="/js/business.js"></script>
+</body>
+</html>
