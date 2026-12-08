@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include('partials/head') %>
+  <title>Métricas - WhatAgenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/nav') %>
+
+  <main class="container container-wide">
+    <div class="metrics-head">
+      <h1>Métricas</h1>
+      <div class="metrics-filters">
+        <div class="cal-view-switch" role="tablist" id="range-presets">
+          <button type="button" class="cal-view-btn" data-days="7">7 días</button>
+          <button type="button" class="cal-view-btn active" data-days="30">30 días</button>
+          <button type="button" class="cal-view-btn" data-preset="month">Este mes</button>
+          <button type="button" class="cal-view-btn" data-preset="last-month">Mes pasado</button>
+        </div>
+        <input type="date" id="range-from" aria-label="Desde">
+        <span class="week-sep">a</span>
+        <input type="date" id="range-to" aria-label="Hasta">
+      </div>
+    </div>
+
+    <div id="kpi-row" class="kpi-row"></div>
+
+    <section class="chart-card">
+      <h2 class="chart-title">Citas por día</h2>
+      <p class="chart-subtitle">Citas no canceladas, según el día de la cita</p>
+      <div id="chart-days" class="column-chart"></div>
+      <details class="chart-table"><summary>Ver como tabla</summary><div id="table-days"></div></details>
+    </section>
+
+    <div class="chart-grid">
+      <section class="chart-card">
+        <h2 class="chart-title">Estado de las citas</h2>
+        <div id="chart-status" class="bar-list"></div>
+      </section>
+      <section class="chart-card">
+        <h2 class="chart-title">Citas por trabajador</h2>
+        <div id="chart-workers" class="bar-list"></div>
+      </section>
+      <section class="chart-card chart-card-span">
+        <h2 class="chart-title">Productos y servicios más pedidos</h2>
+        <div id="chart-services" class="bar-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+
+  <script src="/js/metrics.js"></script>
+</body>
+</html>

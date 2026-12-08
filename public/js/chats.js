@@ -78,7 +78,7 @@
 
   render(window.__CONTACTS__ || []);
 
-  const events = new EventSource('/api/events');
+  const events = window.appEvents;
   events.addEventListener('message', refresh);
   events.addEventListener('contact', refresh);
 })();

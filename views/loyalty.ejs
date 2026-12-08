@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include('partials/head') %>
+  <title>Lealtad y referidos - WhatAgenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/nav') %>
+
+  <main class="container">
+    <h1>Lealtad y referidos</h1>
+    <p class="section-hint">Premia a tus clientes frecuentes. El programa no es automático para todos: se activa cliente por cliente desde su chat, con el botón "Lealtad" o escribiendo <code>/lealtad</code> en el cuadro de mensaje.</p>
+
+    <form id="loyalty-form" class="panel-card modal-form settings-form">
+      <h2 class="section-title section-title-first">Premio por visitas</h2>
+      <div class="loyalty-sentence">
+        Después de
+        <input type="number" name="visitsRequired" min="1" max="100" value="<%= loyalty.visitsRequired %>">
+        visitas completadas, la siguiente cita tiene
+        <input type="number" name="rewardPercent" min="1" max="100" value="<%= loyalty.rewardPercent %>">
+        % de descuento.
+      </div>
+      <p class="field-hint" id="loyalty-example"></p>
+
+      <h2 class="section-title">Premio por referidos</h2>
+      <label class="checkbox-label">
+        <input type="checkbox" name="referralEnabled" <%= loyalty.referralEnabled ? 'checked' : '' %>>
+        Activar premio por recomendar
+      </label>
+      <div class="modal-form-row" id="referral-fields">
+        <label>Descuento para quien recomienda (%)
+          <input type="number" name="referrerPercent" min="1" max="100" value="<%= loyalty.referrerPercent %>">
+        </label>
+        <label>Descuento para el cliente nuevo (%)
+          <input type="number" name="referredPercent" min="1" max="100" value="<%= loyalty.referredPercent %>">
+        </label>
+      </div>
+      <p class="field-hint">En el chat del cliente nuevo eliges quién lo recomendó. El cliente nuevo recibe su descuento en su primera cita, y quien lo recomendó recibe el suyo cuando el nuevo completa esa primera cita.</p>
+
+      <h2 class="section-title">Avisos</h2>
+      <label class="checkbox-label">
+        <input type="checkbox" name="notifyClient" <%= loyalty.notifyClient ? 'checked' : '' %>>
+        Avisar al cliente por WhatsApp cuando gane un premio
+      </label>
+
+      <div class="panel-card-footer">
+        <span id="loyalty-status" class="form-status" hidden></span>
+        <button type="submit" class="cal-btn cal-btn-primary">Guardar</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="/js/loyalty.js"></script>
+</body>
+</html>

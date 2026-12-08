@@ -1,5 +1,15 @@
 <% var isAdmin = user && user.role === 'admin';
-   function navClass(prefix) { return currentPath && currentPath.startsWith(prefix) ? 'active' : ''; } %>
+   function isActive(prefix) { return currentPath && currentPath.startsWith(prefix); }
+   function navClass(prefix) { return isActive(prefix) ? 'active' : ''; }
+   var settingsLinks = [
+     ['/business', 'Negocio'],
+     ['/schedule', 'Horarios y festivos'],
+     ['/workers', 'Trabajadores'],
+     ['/catalog', 'Productos y servicios'],
+     ['/loyalty', 'Lealtad y referidos'],
+     ['/users', 'Usuarios'],
+   ];
+   var inSettings = settingsLinks.some(function (l) { return isActive(l[0]); }); %>
 <header class="topnav">
   <a class="brand-row" href="/chats">
     <%- include('brand-mark', { size: 30 }) %>
@@ -9,14 +19,26 @@
     <a href="/chats" class="<%= navClass('/chats') %>">Chats<% if (alertCount > 0) { %> <span class="nav-alert" id="nav-alert-count"><%= alertCount %></span><% } %></a>
     <a href="/calendar" class="<%= navClass('/calendar') %>">Calendario</a>
     <% if (isAdmin) { %>
-      <a href="/workers" class="<%= navClass('/workers') %>">Trabajadores</a>
-      <a href="/catalog" class="<%= navClass('/catalog') %>">Productos y servicios</a>
-      <a href="/schedule" class="<%= navClass('/schedule') %>">Horarios</a>
-      <a href="/users" class="<%= navClass('/users') %>">Usuarios</a>
+      <a href="/metrics" class="<%= navClass('/metrics') %>">Métricas</a>
+      <details class="nav-menu">
+        <summary class="<%= inSettings ? 'active' : '' %>">Configuración</summary>
+        <div class="nav-menu-list">
+          <% settingsLinks.forEach(function (l) { %>
+            <a href="<%= l[0] %>" class="<%= navClass(l[0]) %>"><%= l[1] %></a>
+          <% }); %>
+        </div>
+      </details>
     <% } %>
   </nav>
   <form method="post" action="/logout" class="topnav-user">
+    <button type="button" id="push-toggle" class="cal-btn push-toggle" hidden title="Notificaciones en este dispositivo" aria-pressed="false">🔕</button>
     <span class="topnav-user-name"><%= user.name %><small><%= isAdmin ? 'Administrador' : 'Operador' %></small></span>
     <button type="submit" class="cal-btn">Salir</button>
   </form>
 </header>
+<div id="whatsapp-banner" class="whatsapp-banner" <%= whatsappStatus === 'open' ? 'hidden' : '' %>>
+  <span>⚠ WhatsApp está desconectado: el bot no está recibiendo ni enviando mensajes.</span>
+  <a href="/whatsapp" class="cal-btn">Reconectar</a>
+</div>
+<script>window.__WHATSAPP_STATUS__ = <%- JSON.stringify(whatsappStatus) %>;</script>
+<script src="/js/app.js"></script>

@@ -16,4 +16,8 @@ module.exports = {
   groqWhisperModel: process.env.GROQ_WHISPER_MODEL || 'whisper-large-v3-turbo',
   businessTz: process.env.BUSINESS_TZ || 'America/Mexico_City',
   authDir: process.env.AUTH_DIR || './auth',
+  // detras de nginx: 'loopback'; sin proxy, dejar vacio
+  trustProxy: process.env.TRUST_PROXY || '',
+  // contacto para los servicios de notificaciones push (mailto: o https://)
+  vapidSubject: process.env.VAPID_SUBJECT || 'mailto:admin@example.com',
 };

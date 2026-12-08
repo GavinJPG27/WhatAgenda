@@ -1,7 +1,8 @@
 const groq = require('./groq');
 const config = require('../config');
 const { ALL_TOOLS } = require('./tools');
-const { buildMessages } = require('./prompt');
+const { buildMessages, formatDate } = require('./prompt');
+const push = require('../push');
 const messagesDb = require('../db/messages');
 const appointmentsDb = require('../db/appointments');
 const workersDb = require('../db/workers');
@@ -9,10 +10,19 @@ const catalogDb = require('../db/catalog');
 const { resolveCatalogItems } = require('../appointments/catalogSelection');
 const { localNaiveToUtcIso } = require('./timezone');
 const availability = require('../appointments/availability');
+const loyalty = require('../appointments/loyalty');
+const rewardsDb = require('../db/rewards');
+const business = require('../business');
 const hub = require('../realtime/hub');
+
+const PUSH_TITLES = { created: '📅 Nueva cita agendada por el bot', rescheduled: '🔁 Cita reagendada por el cliente', cancelled: '❌ Cita cancelada por el cliente' };
 
 function emitAppointment(action, appointment, contact) {
   hub.emit('appointment', { action, appointment, contact: { id: contact.id, display_name: contact.display_name, phone_number: contact.phone_number } });
+  if (PUSH_TITLES[action]) {
+    const when = formatDate(appointment.scheduled_at);
+    push.notifyAll({ title: PUSH_TITLES[action], body: `${contact.display_name || contact.phone_number || 'Cliente'} · ${when}`, url: '/calendar' });
+  }
 }
 
 // arma la respuesta cuando el horario no se puede, con opciones libres
@@ -64,8 +74,11 @@ async function dispatchToolCall(contact, name, args) {
       if (items.length > 0) {
         await appointmentsDb.addAppointmentItems(created.id, items);
       }
+      const reward = await loyalty.onAppointmentCreated(created);
       emitAppointment('created', created, contact);
-      return args.reply_message;
+      return reward
+        ? `${args.reply_message}\n\n🎁 A esta cita se le aplica tu ${loyalty.rewardLabel(reward)}.`
+        : args.reply_message;
     }
 
     case 'reschedule_appointment': {
@@ -95,7 +108,24 @@ async function dispatchToolCall(contact, name, args) {
         return 'No encontre esa cita, ¿me confirmas cual quieres cancelar?';
       }
       const cancelled = await appointmentsDb.cancelAppointment(appointment.id);
+      await loyalty.onAppointmentReleased(appointment.id);
       emitAppointment('cancelled', cancelled, contact);
+      return args.reply_message;
+    }
+
+    case 'confirm_attendance': {
+      const appointment = await appointmentsDb.getAppointment(args.appointment_id);
+      if (!appointment || appointment.contact_id !== contact.id || appointment.status !== 'confirmed') {
+        return 'No encontre esa cita, ¿me confirmas de cual hablas?';
+      }
+      if (args.attending) {
+        const confirmed = await appointmentsDb.setClientConfirmed(appointment.id);
+        emitAppointment('client_confirmed', confirmed, contact);
+      } else {
+        const cancelled = await appointmentsDb.cancelAppointment(appointment.id);
+        await loyalty.onAppointmentReleased(appointment.id);
+        emitAppointment('cancelled', cancelled, contact);
+      }
       return args.reply_message;
     }
 
@@ -105,14 +135,25 @@ async function dispatchToolCall(contact, name, args) {
 }
 
 async function handleIncomingMessage(contact) {
-  const [history, upcomingAppointments, activeWorkers, activeCatalog, businessHours] = await Promise.all([
+  const [history, upcomingAppointments, activeWorkers, activeCatalog, businessHours, holidays, profile, rewards] = await Promise.all([
     messagesDb.listMessagesForContact(contact.id, 20),
     appointmentsDb.listUpcomingForContact(contact.id),
     workersDb.listActiveWorkers(),
     catalogDb.listActiveCatalogItems(),
     availability.getBusinessHours(),
+    availability.getHolidays(),
+    business.getProfile(),
+    rewardsDb.listOpenRewards(contact.id),
   ]);
-  const messages = buildMessages(history, upcomingAppointments, activeWorkers, activeCatalog, businessHours);
+  const messages = buildMessages(history, {
+    upcomingAppointments,
+    activeWorkers,
+    activeCatalog,
+    businessHours,
+    holidays,
+    profile,
+    rewardsText: loyalty.describeRewardsForPrompt(rewards),
+  });
 
   const completion = await groq.chat.completions.create({
     model: config.groqModel,

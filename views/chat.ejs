@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include('partials/head') %>
   <title><%= contact.display_name || contact.phone_number %> - WhatAgenda</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,6 +24,22 @@
       <span>⚠ Este chat requiere atención: el bot no pudo responder o el cliente mandó algo que la IA no puede ver.</span>
       <button type="button" id="resolve-alert-btn" class="cal-btn">Marcar como atendido</button>
     </div>
+
+    <section id="loyalty-card" class="loyalty-card">
+      <div class="loyalty-card-head">
+        <span class="loyalty-title">🎁 Lealtad</span>
+        <span id="loyalty-progress" class="loyalty-progress"></span>
+        <button type="button" id="loyalty-toggle-btn" class="cal-btn"></button>
+      </div>
+      <div id="loyalty-rewards" class="loyalty-rewards"></div>
+      <form id="referral-form" class="referral-form" hidden>
+        <span>Recomendado por:</span>
+        <input type="text" id="referral-input" list="referral-options" placeholder="Busca al cliente que lo recomendó" autocomplete="off">
+        <datalist id="referral-options"></datalist>
+        <button type="submit" class="cal-btn">Guardar</button>
+      </form>
+      <p id="referral-info" class="loyalty-referral" hidden></p>
+    </section>
 
     <ul id="message-list" class="message-list"></ul>
 

@@ -57,7 +57,7 @@
   messageList.lastElementChild?.scrollIntoView({ block: 'end' });
   renderContact(window.__CONTACT__);
 
-  const events = new EventSource('/api/events');
+  const events = window.appEvents;
   events.addEventListener('message', (e) => {
     const payload = JSON.parse(e.data);
     if (String(payload.contact.id) !== String(contactId)) return;
@@ -69,10 +69,88 @@
     if (String(payload.contact.id) === String(contactId)) renderContact(payload.contact);
   });
 
+  // --- lealtad ---
+  const loyaltyProgress = document.getElementById('loyalty-progress');
+  const loyaltyToggleBtn = document.getElementById('loyalty-toggle-btn');
+  const loyaltyRewards = document.getElementById('loyalty-rewards');
+  const referralForm = document.getElementById('referral-form');
+  const referralInput = document.getElementById('referral-input');
+  const referralOptions = document.getElementById('referral-options');
+  const referralInfo = document.getElementById('referral-info');
+  let referralLookup = new Map();
+
+  function renderLoyalty(summary) {
+    loyaltyToggleBtn.textContent = summary.enabled ? 'Desactivar' : 'Activar programa';
+    loyaltyToggleBtn.classList.toggle('cal-btn-primary', !summary.enabled);
+    loyaltyProgress.textContent = summary.enabled
+      ? `${summary.visits} de ${summary.visitsRequired} visitas para su premio`
+      : 'Programa no activo para este cliente';
+
+    loyaltyRewards.innerHTML = summary.rewards.map((r) => `
+      <span class="reward-chip">${escapeHtml(r.label)}${r.appointmentId ? ' · apartado para su próxima cita' : ' · disponible'}</span>
+    `).join('');
+
+    referralInfo.hidden = !summary.referredBy;
+    if (summary.referredBy) referralInfo.textContent = `Recomendado por ${summary.referredBy.name}`;
+    referralForm.hidden = !summary.referralEnabled || Boolean(summary.referredBy);
+  }
+
+  async function loadLoyalty() {
+    const res = await fetch(`/api/chats/${contactId}/loyalty`);
+    if (res.ok) renderLoyalty(await res.json());
+  }
+
+  async function toggleLoyalty() {
+    const res = await fetch(`/api/chats/${contactId}/loyalty/toggle`, { method: 'POST' });
+    if (!res.ok) return alert('No se pudo cambiar el programa de lealtad');
+    renderLoyalty(await res.json());
+  }
+
+  loyaltyToggleBtn.addEventListener('click', toggleLoyalty);
+
+  referralInput.addEventListener('focus', async () => {
+    if (referralLookup.size) return;
+    const res = await fetch('/api/chats');
+    if (!res.ok) return;
+    const contacts = (await res.json()).filter((c) => String(c.id) !== String(contactId));
+    referralOptions.innerHTML = contacts.map((c) => {
+      const label = `${c.display_name || c.phone_number || 'Sin nombre'}${c.phone_number ? ` — ${c.phone_number}` : ''}`;
+      referralLookup.set(label, c.id);
+      return `<option value="${escapeHtml(label)}"></option>`;
+    }).join('');
+  });
+
+  referralForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const referrerId = referralLookup.get(referralInput.value.trim());
+    if (!referrerId) return alert('Elige un cliente de la lista');
+    const res = await fetch(`/api/chats/${contactId}/referral`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ referrerId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return alert(data.error || 'No se pudo guardar');
+    renderLoyalty(data);
+  });
+
+  loadLoyalty();
+  window.appEvents.addEventListener('appointment', (e) => {
+    const payload = JSON.parse(e.data);
+    if (payload.contact && String(payload.contact.id) === String(contactId)) loadLoyalty();
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = input.value.trim();
     if (!text) return;
+
+    // comando interno: no se manda al cliente
+    if (text.toLowerCase() === '/lealtad') {
+      input.value = '';
+      await toggleLoyalty();
+      return;
+    }
 
     const button = form.querySelector('button');
     button.disabled = true;

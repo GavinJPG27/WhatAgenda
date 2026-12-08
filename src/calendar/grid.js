@@ -95,6 +95,7 @@ function buildCalendarPayload({ view, date, tz, appointmentRows, resolved }) {
       contactId: row.contact_id,
       title: row.title || 'Cita',
       status: row.status,
+      clientConfirmed: Boolean(row.client_confirmed_at),
       contactName: row.display_name || row.phone_number || '',
       workerId: row.worker_id || null,
       workerName: row.worker_name || null,

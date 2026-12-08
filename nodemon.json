@@ -1,4 +1,4 @@
 {
-  "ignore": ["auth/*", "auth/**", "node_modules/*"],
+  "ignore": ["auth/*", "auth/**", "node_modules/*", "test/*", "public/*"],
   "ext": "js,json"
 }

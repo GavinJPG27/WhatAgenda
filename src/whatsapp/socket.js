@@ -12,7 +12,12 @@ const sockState = require('./state');
 const hub = require('../realtime/hub');
 const { qrToDataUrl } = require('./qr');
 
+const push = require('../push');
+
 const logger = pino({ level: 'silent' });
+// avisa por push si la desconexion dura mas de 2 minutos
+const DISCONNECT_ALERT_MS = 2 * 60 * 1000;
+let disconnectAlertTimer = null;
 
 async function connect(onMessages) {
   const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
@@ -39,6 +44,8 @@ async function connect(onMessages) {
 
     if (connection === 'open') {
       console.log('[whatsapp] Conectado.');
+      clearTimeout(disconnectAlertTimer);
+      disconnectAlertTimer = null;
       sockState.setStatus('open');
       hub.emit('whatsapp-status', { status: 'open' });
     }
@@ -50,6 +57,19 @@ async function connect(onMessages) {
 
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       const loggedOut = statusCode === DisconnectReason.loggedOut;
+
+      if (loggedOut) {
+        clearTimeout(disconnectAlertTimer);
+        disconnectAlertTimer = null;
+        push.notifyAll({ title: '⚠ WhatsApp se desconectó', body: 'La sesión se cerró desde el teléfono. Entra al panel para volver a vincularlo.', url: '/whatsapp', tag: 'whatsapp' });
+      } else if (!disconnectAlertTimer) {
+        disconnectAlertTimer = setTimeout(() => {
+          disconnectAlertTimer = null;
+          if (sockState.getStatus() !== 'open') {
+            push.notifyAll({ title: '⚠ WhatsApp sigue desconectado', body: 'El bot no está recibiendo mensajes. Revisa el panel.', url: '/whatsapp', tag: 'whatsapp' });
+          }
+        }, DISCONNECT_ALERT_MS);
+      }
 
       if (loggedOut) {
         console.log('[whatsapp] Sesion cerrada desde el telefono. Se borro la sesion guardada; generando un QR nuevo...');

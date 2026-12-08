@@ -8,6 +8,12 @@ const usersDb = require('../db/users');
 const { resolveCatalogItems } = require('../appointments/catalogSelection');
 const availability = require('../appointments/availability');
 const { notifyAppointment } = require('../appointments/notify');
+const loyalty = require('../appointments/loyalty');
+const rewardsDb = require('../db/rewards');
+const metricsDb = require('../db/metrics');
+const business = require('../business');
+const push = require('../push');
+const { DateTime } = require('luxon');
 const sender = require('../whatsapp/sender');
 const { getSock, getStatus, getQr } = require('../whatsapp/state');
 const { qrToDataUrl } = require('../whatsapp/qr');
@@ -19,7 +25,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const { localNaiveToUtcIso } = require('../ai/timezone');
 
 const router = express.Router();
-const FORCEABLE_CODES = ['outside_hours', 'worker_unavailable'];
+const FORCEABLE_CODES = ['outside_hours', 'worker_unavailable', 'holiday'];
 const CALENDAR_STATUSES = ['confirmed', 'completed', 'no_show'];
 
 function contactSummary(contact) {
@@ -102,6 +108,30 @@ router.post('/chats/:id/resolve-alert', asyncHandler(async (req, res) => {
   res.json(updated);
 }));
 
+// --- lealtad por contacto ---
+
+router.get('/chats/:id/loyalty', asyncHandler(async (req, res) => {
+  const contact = await contactsDb.getContact(req.params.id);
+  if (!contact) return res.status(404).json({ error: 'Contacto no encontrado' });
+  res.json(await loyalty.getSummary(contact.id));
+}));
+
+router.post('/chats/:id/loyalty/toggle', asyncHandler(async (req, res) => {
+  const contact = await contactsDb.getContact(req.params.id);
+  if (!contact) return res.status(404).json({ error: 'Contacto no encontrado' });
+  await contactsDb.setLoyaltyEnabled(contact.id, !contact.loyalty_enabled);
+  res.json(await loyalty.getSummary(contact.id));
+}));
+
+router.post('/chats/:id/referral', asyncHandler(async (req, res) => {
+  try {
+    await loyalty.setReferral(Number(req.params.id), Number(req.body.referrerId));
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+  res.json(await loyalty.getSummary(Number(req.params.id)));
+}));
+
 // --- citas ---
 
 router.get('/appointments', asyncHandler(async (req, res) => {
@@ -116,8 +146,11 @@ router.get('/appointments', asyncHandler(async (req, res) => {
 router.get('/appointments/:id', asyncHandler(async (req, res) => {
   const appointment = await appointmentsDb.getAppointmentWithDetails(req.params.id);
   if (!appointment) return res.status(404).json({ error: 'Cita no encontrada' });
-  const items = await appointmentsDb.getAppointmentItems(appointment.id);
-  res.json({ ...appointment, items });
+  const [items, rewards] = await Promise.all([
+    appointmentsDb.getAppointmentItems(appointment.id),
+    rewardsDb.listRewardsForAppointment(appointment.id),
+  ]);
+  res.json({ ...appointment, items, rewards: rewards.map((r) => ({ percent: r.percent, label: loyalty.rewardLabel(r), used: Boolean(r.used_at) })) });
 }));
 
 router.post('/appointments', asyncHandler(async (req, res) => {
@@ -158,9 +191,10 @@ router.post('/appointments', asyncHandler(async (req, res) => {
     ? await appointmentsDb.addAppointmentItems(created.id, resolvedItems)
     : [];
 
+  const reward = await loyalty.onAppointmentCreated(created);
   await emitAppointment('created', created);
   const notified = await notifyAppointment('created', created.id);
-  res.json({ ...created, items: savedItems, notified });
+  res.json({ ...created, items: savedItems, notified, reward: reward ? loyalty.rewardLabel(reward) : null });
 }));
 
 router.post('/appointments/:id/reschedule', asyncHandler(async (req, res) => {
@@ -191,9 +225,11 @@ router.post('/appointments/:id/status', asyncHandler(async (req, res) => {
 
   const appointment = await appointmentsDb.getAppointment(req.params.id);
   if (!appointment) return res.status(404).json({ error: 'Cita no encontrada' });
-  if (appointment.status === 'cancelled') return res.status(400).json({ error: 'La cita está cancelada' });
+  if (appointment.status !== 'confirmed') return res.status(400).json({ error: 'Solo se puede marcar una cita confirmada' });
 
   const updated = await appointmentsDb.setStatus(appointment.id, status);
+  if (status === 'completed') await loyalty.onAppointmentCompleted(updated);
+  else await loyalty.onAppointmentReleased(updated.id);
   await emitAppointment('status', updated);
   res.json(updated);
 }));
@@ -205,6 +241,7 @@ router.post('/appointments/:id/cancel', asyncHandler(async (req, res) => {
 
   const wasUpcoming = appointment.status === 'confirmed' && new Date(appointment.scheduled_at) > new Date();
   const cancelled = await appointmentsDb.cancelAppointment(appointment.id);
+  await loyalty.onAppointmentReleased(appointment.id);
   await emitAppointment('cancelled', cancelled);
   const notified = wasUpcoming ? await notifyAppointment('cancelled', cancelled.id) : false;
   res.json({ ...cancelled, notified });
@@ -328,6 +365,53 @@ router.put('/settings/business-hours', auth.requireAdmin, asyncHandler(async (re
   }
 }));
 
+router.get('/settings/holidays', asyncHandler(async (req, res) => {
+  res.json(await availability.getHolidays());
+}));
+
+router.put('/settings/holidays', auth.requireAdmin, asyncHandler(async (req, res) => {
+  try {
+    res.json(await availability.setHolidays(req.body));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+}));
+
+// --- negocio, avisos y lealtad ---
+
+router.get('/settings/business', auth.requireAdmin, asyncHandler(async (req, res) => {
+  const [profile, notifications] = await Promise.all([business.getProfile(), business.getNotifications()]);
+  res.json({ profile, notifications });
+}));
+
+router.put('/settings/business', auth.requireAdmin, asyncHandler(async (req, res) => {
+  const [profile, notifications] = await Promise.all([
+    business.setProfile(req.body.profile || {}),
+    business.setNotifications(req.body.notifications || {}),
+  ]);
+  res.json({ profile, notifications });
+}));
+
+router.get('/settings/loyalty', asyncHandler(async (req, res) => {
+  res.json(await business.getLoyalty());
+}));
+
+router.put('/settings/loyalty', auth.requireAdmin, asyncHandler(async (req, res) => {
+  res.json(await business.setLoyalty(req.body));
+}));
+
+// --- metricas ---
+
+router.get('/metrics', auth.requireAdmin, asyncHandler(async (req, res) => {
+  const tz = config.businessTz;
+  const today = DateTime.now().setZone(tz).startOf('day');
+  let from = req.query.from ? DateTime.fromISO(req.query.from, { zone: tz }).startOf('day') : today.minus({ days: 29 });
+  let to = req.query.to ? DateTime.fromISO(req.query.to, { zone: tz }).startOf('day').plus({ days: 1 }) : today.plus({ days: 1 });
+  if (!from.isValid || !to.isValid || from >= to) return res.status(400).json({ error: 'Rango de fechas invalido' });
+  if (to.diff(from, 'days').days > 366) from = to.minus({ days: 366 });
+  res.json({ from: from.toISODate(), to: to.minus({ days: 1 }).toISODate(), ...(await metricsDb.getMetrics(from, to, tz)) });
+}));
+
 // --- usuarios ---
 
 router.get('/users', auth.requireAdmin, asyncHandler(async (req, res) => {
@@ -374,6 +458,33 @@ router.put('/users/:id', auth.requireAdmin, asyncHandler(async (req, res) => {
   const updated = await usersDb.updateUser(user.id, { name, role, active });
   if (!active) await usersDb.deleteUserSessions(user.id);
   res.json(updated);
+}));
+
+// --- notificaciones push del dispositivo ---
+
+router.get('/push/public-key', (req, res) => {
+  const key = push.getPublicKey();
+  if (!key) return res.status(503).json({ error: 'Las notificaciones no están disponibles' });
+  res.json({ publicKey: key });
+});
+
+router.post('/push/subscribe', asyncHandler(async (req, res) => {
+  try {
+    await push.saveSubscription(req.user.id, req.body);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+  res.json({ ok: true });
+}));
+
+router.post('/push/unsubscribe', asyncHandler(async (req, res) => {
+  if (req.body.endpoint) await push.removeSubscription(req.body.endpoint);
+  res.json({ ok: true });
+}));
+
+router.post('/push/test', asyncHandler(async (req, res) => {
+  push.notifyAll({ title: '🔔 Notificaciones activadas', body: 'Así te avisaremos de chats que necesitan atención, citas nuevas y desconexiones.', url: '/chats', tag: 'test', userId: req.user.id });
+  res.json({ ok: true });
 }));
 
 // --- estado de WhatsApp y eventos en vivo ---

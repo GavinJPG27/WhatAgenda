@@ -112,3 +112,38 @@ ALTER TABLE contacts ADD COLUMN IF NOT EXISTS ai_paused_until TIMESTAMPTZ;
 -- Horario propio del trabajador; NULL = usa el horario del negocio
 ALTER TABLE workers ADD COLUMN IF NOT EXISTS schedule JSONB;
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS reminder_sent_at TIMESTAMPTZ;
+
+-- Otra forma del mismo contacto en WhatsApp (numero@s.whatsapp.net <-> id@lid)
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS alt_jid TEXT;
+CREATE INDEX IF NOT EXISTS idx_contacts_alt_jid ON contacts (alt_jid);
+
+-- Confirmacion de asistencia
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS confirmation_requested_at TIMESTAMPTZ;
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS client_confirmed_at TIMESTAMPTZ;
+
+-- Programa de lealtad y referidos
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS loyalty_enabled BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS loyalty_visits INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS referred_by INTEGER REFERENCES contacts(id) ON DELETE SET NULL;
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS referral_rewarded BOOLEAN NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS rewards (
+  id              SERIAL PRIMARY KEY,
+  contact_id      INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+  kind            TEXT NOT NULL CHECK (kind IN ('loyalty', 'referral_referrer', 'referral_new')),
+  percent         INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 100),
+  appointment_id  INTEGER REFERENCES appointments(id) ON DELETE SET NULL,
+  used_at         TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_rewards_contact ON rewards (contact_id);
+
+-- Dispositivos de usuarios del panel que aceptaron notificaciones push
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id          SERIAL PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint    TEXT UNIQUE NOT NULL,
+  keys        JSONB NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
